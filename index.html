@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>연애 스타일 테스트</title>
+<style>
+body {
+    font-family: 'Arial';
+    background: linear-gradient(135deg, #ff9a9e, #fad0c4);
+    text-align: center;
+    padding: 20px;
+}
+.container {
+    background: white;
+    padding: 20px;
+    border-radius: 20px;
+    max-width: 400px;
+    margin: auto;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+}
+h2 {
+    margin-bottom: 20px;
+}
+button {
+    display: block;
+    width: 100%;
+    margin: 10px 0;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    background: #ff6b81;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+}
+button:hover {
+    background: #ff4757;
+}
+.result {
+    font-size: 18px;
+    margin-top: 20px;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h2 id="question">질문 시작</h2>
+    <div id="answers"></div>
+    <div class="result" id="result"></div>
+</div>
+
+<script>
+const questions = [
+    {
+        q: "연인이 연락이 늦으면?",
+        a: [
+            { text: "왜 안하지? 불안하다", type: "집착형" },
+            { text: "바쁜가 보다 기다린다", type: "안정형" },
+            { text: "나도 신경 안쓴다", type: "자유형" }
+        ]
+    },
+    {
+        q: "데이트 스타일은?",
+        a: [
+            { text: "항상 같이 붙어있고 싶다", type: "집착형" },
+            { text: "적당한 거리 유지", type: "안정형" },
+            { text: "각자 시간 중요", type: "자유형" }
+        ]
+    },
+    {
+        q: "싸우면 어떻게 해?",
+        a: [
+            { text: "바로 풀어야 한다", type: "집착형" },
+            { text: "대화로 해결", type: "안정형" },
+            { text: "시간 두고 생각", type: "자유형" }
+        ]
+    },
+    {
+        q: "연애에서 가장 중요한 건?",
+        a: [
+            { text: "애정 표현", type: "집착형" },
+            { text: "신뢰", type: "안정형" },
+            { text: "자유", type: "자유형" }
+        ]
+    },
+    {
+        q: "연인이 친구랑 자주 놀면?",
+        a: [
+            { text: "좀 질투난다", type: "집착형" },
+            { text: "괜찮다 이해한다", type: "안정형" },
+            { text: "나도 내 생활 한다", type: "자유형" }
+        ]
+    }
+];
+
+let current = 0;
+let scores = {
+    "집착형": 0,
+    "안정형": 0,
+    "자유형": 0
+};
+
+function showQuestion() {
+    if (current >= questions.length) {
+        showResult();
+        return;
+    }
+
+    document.getElementById("question").innerText = questions[current].q;
+    const answersDiv = document.getElementById("answers");
+    answersDiv.innerHTML = "";
+
+    questions[current].a.forEach(ans => {
+        const btn = document.createElement("button");
+        btn.innerText = ans.text;
+        btn.onclick = () => {
+            scores[ans.type]++;
+            current++;
+            showQuestion();
+        };
+        answersDiv.appendChild(btn);
+    });
+}
+
+function showResult() {
+    document.getElementById("answers").innerHTML = "";
+    let resultType = Object.keys(scores).reduce((a, b) => scores[a] > scores[b] ? a : b);
+
+    let resultText = "";
+    let matchText = "";
+
+    if (resultType === "집착형") {
+        resultText = "🔥 당신은 애정표현이 강한 '집착형'";
+        matchText = "👉 궁합: 안정형 (당신을 잘 받아줌)";
+    }
+    if (resultType === "안정형") {
+        resultText = "🌿 당신은 밸런스 좋은 '안정형'";
+        matchText = "👉 궁합: 모든 타입과 잘 맞음";
+    }
+    if (resultType === "자유형") {
+        resultText = "🕊 당신은 쿨한 '자유형'";
+        matchText = "👉 궁합: 자유형 또는 안정형";
+    }
+
+    document.getElementById("question").innerText = "결과";
+    document.getElementById("result").innerHTML = resultText + "<br>" + matchText;
+}
+
+showQuestion();
+</script>
+
+</body>
+</html>
