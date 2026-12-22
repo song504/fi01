@@ -1,154 +1,40 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<title>연애 스타일 테스트</title>
-<style>
-body {
-    font-family: 'Arial';
-    background: linear-gradient(135deg, #ff9a9e, #fad0c4);
-    text-align: center;
-    padding: 20px;
-}
-.container {
-    background: white;
-    padding: 20px;
-    border-radius: 20px;
-    max-width: 400px;
-    margin: auto;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-}
-h2 {
-    margin-bottom: 20px;
-}
-button {
-    display: block;
-    width: 100%;
-    margin: 10px 0;
-    padding: 12px;
-    border: none;
-    border-radius: 10px;
-    background: #ff6b81;
-    color: white;
-    font-size: 16px;
-    cursor: pointer;
-}
-button:hover {
-    background: #ff4757;
-}
-.result {
-    font-size: 18px;
-    margin-top: 20px;
-}
-</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080d0e">
+<meta name="description" content="멈춘 시간 04:44. 병원 형태의 사후세계에서 단서를 모으고 4층으로 내려가는 터치 탐색 공포게임.">
+<title>사멸리: 영안병동</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23080d0e'/%3E%3Cpath d='M9 26V6h14v20M16 6v20M6 26h20' fill='none' stroke='%23bdd0c2' stroke-width='2'/%3E%3Cpath d='M18 17h2' stroke='%23ce5146' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/hospital-room.webp" as="image"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="rework.css">
 </head>
 <body>
-
-<div class="container">
-    <h2 id="question">질문 시작</h2>
-    <div id="answers"></div>
-    <div class="result" id="result"></div>
-</div>
-
-<script>
-const questions = [
-    {
-        q: "연인이 연락이 늦으면?",
-        a: [
-            { text: "왜 안하지? 불안하다", type: "집착형" },
-            { text: "바쁜가 보다 기다린다", type: "안정형" },
-            { text: "나도 신경 안쓴다", type: "자유형" }
-        ]
-    },
-    {
-        q: "데이트 스타일은?",
-        a: [
-            { text: "항상 같이 붙어있고 싶다", type: "집착형" },
-            { text: "적당한 거리 유지", type: "안정형" },
-            { text: "각자 시간 중요", type: "자유형" }
-        ]
-    },
-    {
-        q: "싸우면 어떻게 해?",
-        a: [
-            { text: "바로 풀어야 한다", type: "집착형" },
-            { text: "대화로 해결", type: "안정형" },
-            { text: "시간 두고 생각", type: "자유형" }
-        ]
-    },
-    {
-        q: "연애에서 가장 중요한 건?",
-        a: [
-            { text: "애정 표현", type: "집착형" },
-            { text: "신뢰", type: "안정형" },
-            { text: "자유", type: "자유형" }
-        ]
-    },
-    {
-        q: "연인이 친구랑 자주 놀면?",
-        a: [
-            { text: "좀 질투난다", type: "집착형" },
-            { text: "괜찮다 이해한다", type: "안정형" },
-            { text: "나도 내 생활 한다", type: "자유형" }
-        ]
-    }
-];
-
-let current = 0;
-let scores = {
-    "집착형": 0,
-    "안정형": 0,
-    "자유형": 0
-};
-
-function showQuestion() {
-    if (current >= questions.length) {
-        showResult();
-        return;
-    }
-
-    document.getElementById("question").innerText = questions[current].q;
-    const answersDiv = document.getElementById("answers");
-    answersDiv.innerHTML = "";
-
-    questions[current].a.forEach(ans => {
-        const btn = document.createElement("button");
-        btn.innerText = ans.text;
-        btn.onclick = () => {
-            scores[ans.type]++;
-            current++;
-            showQuestion();
-        };
-        answersDiv.appendChild(btn);
-    });
-}
-
-function showResult() {
-    document.getElementById("answers").innerHTML = "";
-    let resultType = Object.keys(scores).reduce((a, b) => scores[a] > scores[b] ? a : b);
-
-    let resultText = "";
-    let matchText = "";
-
-    if (resultType === "집착형") {
-        resultText = "🔥 당신은 애정표현이 강한 '집착형'";
-        matchText = "👉 궁합: 안정형 (당신을 잘 받아줌)";
-    }
-    if (resultType === "안정형") {
-        resultText = "🌿 당신은 밸런스 좋은 '안정형'";
-        matchText = "👉 궁합: 모든 타입과 잘 맞음";
-    }
-    if (resultType === "자유형") {
-        resultText = "🕊 당신은 쿨한 '자유형'";
-        matchText = "👉 궁합: 자유형 또는 안정형";
-    }
-
-    document.getElementById("question").innerText = "결과";
-    document.getElementById("result").innerHTML = resultText + "<br>" + matchText;
-}
-
-showQuestion();
-</script>
-
-</body>
-</html>
+<svg class="icon-defs" aria-hidden="true"><defs>
+<symbol id="i-sound" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM15 8c3 2 3 6 0 8m3-11c5 4 5 10 0 14"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 4h6l2 2 2-2h6v16h-6l-2 1-2-1H4zM12 6v15M7 9h2M7 13h2M15 9h2M15 13h2"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M4 3h13l3 3v15H4zM8 3v6h8V3M8 21v-8h8v8"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+</defs></svg>
+<section id="mainMenu" class="main-menu" aria-label="메인 메뉴">
+<div class="menu-scene"></div><div class="menu-shade"></div><div class="film-grain"></div>
+<div class="menu-top"><span class="edition">MORTUARY WARD</span><span class="menu-clock">04<span>:</span>44</span></div>
+<div class="menu-body"><p class="overline"><span class="tiny-line"></span>PC · FIRST PERSON · CHAPTER 00</p><h1>사멸리</h1><p class="menu-subtitle">영 안 병 동</p><p class="menu-line">당신의 사망 시각은<br>아직 확정되지 않았다.</p>
+<nav class="main-actions" aria-label="게임 시작"><button id="continueBtn" class="menu-action" hidden><span>이어하기<small id="saveSummary"></small></span><svg><use href="#i-arrow"/></svg></button><button id="newBtn" class="menu-action primary"><span>새 게임<small>당신의 눈으로 병동을 탐색하세요</small></span><svg><use href="#i-arrow"/></svg></button><button id="menuSettingsBtn" class="menu-action subtle"><span>환경 설정</span><span class="small-plus">+</span></button></nav><button id="menuGuideBtn" class="text-button guide-link">플레이 방법</button></div>
+<div class="menu-bottom"><span>발소리가 가까워지면, 불을 끄세요.</span><button id="menuSoundBtn" class="text-button">소리 켜고 확인하기</button><span class="prologue-label">PC 1인칭 프롤로그 · 7F → 4F</span></div>
+</section>
+<main id="playScreen" class="play-screen" hidden>
+<header class="hud"><button id="brandBtn" class="brand-button" aria-label="일시정지 메뉴">사멸리<span>영안병동</span></button><div class="hud-location"><span id="floorBadge">07<span>F</span></span><div><span id="location">병실 704호</span><small id="objective">병실을 조사하라</small></div></div><div class="hud-actions"><button id="audioBtn" class="icon-button" aria-label="소리 켜기"><svg><use href="#i-sound"/></svg><span id="audioStatusDot" class="audio-dot"></span></button><button id="pauseBtn" class="icon-button" aria-label="일시정지"><svg><use href="#i-pause"/></svg></button></div></header>
+<section class="scene-frame" id="sceneFrame" aria-label="병원 탐색 화면"><div class="scene-viewport" id="viewport" tabindex="0" aria-label="병원 장면. WASD 또는 방향키로 걸어서 이동합니다. 바닥이나 사물을 눌러 이동한 뒤 E 키로 조사하세요."><div class="scene-world" id="world"><img id="sceneImage" src="assets/hospital-room.webp" alt="어두운 7층 병실" draggable="false"><div class="flashlight-mask" aria-hidden="true"></div><img id="wardPresence" class="ward-presence" src="assets/ward-presence.png" alt="복도를 배회하는 병원의 존재" hidden draggable="false"><div id="hotspots" class="hotspots"></div></div><div class="scene-vignette"></div><div class="film-grain"></div><div id="lightSweep" class="light-sweep"></div></div><div class="scene-caption"><span id="sceneTag">04:44 AM</span><span id="areaName">기록되지 않은 환자</span></div><div class="floor-rail" aria-hidden="true"><span class="active" data-floor="07">07</span><i></i><span data-floor="06">06</span><i></i><span data-floor="05">05</span><i></i><span data-floor="04">04</span></div><div id="soundCaption" class="sound-caption" role="status"></div><div class="scene-bottom"><span id="panHint">WASD 이동 · E 조사</span><button id="hintBtn" class="scene-button"><svg><use href="#i-eye"/></svg>주변 살펴보기</button></div><button id="flashlightBtn" class="flashlight-button" aria-pressed="true" aria-label="손전등 끄기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 3-4 5 5 5 5-4zM10 13l7 7 3-3-7-7M17 3l4-1M19 7l3 1"/></svg><span id="flashlightLabel">손전등 켜짐</span><kbd>F</kbd></button><div id="presenceHUD" class="presence-hud" hidden><small>불을 끄고, 숨어라</small><strong id="presenceTitle" aria-live="polite"></strong><p id="presenceInstruction" aria-live="polite"></p><div class="detection-row"><span>발각 위험</span><div id="detectionMeter" class="detection-meter" role="progressbar" aria-label="발각 위험" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="detectionFill"></i></div></div></div><div class="cover-mask" aria-hidden="true"></div><div id="presenceVignette" class="presence-vignette" aria-hidden="true"></div><button id="leaveCoverBtn" class="leave-cover" hidden>은신 풀기 · E</button><div id="transition" class="scene-transition" aria-hidden="true"></div></section>
+<section class="narrative" aria-label="이야기와 행동"><div class="narrative-heading"><span class="overline" id="eyebrow">기록되지 않은 환자</span><span class="page-count" id="pageCount">01 / 02</span></div><div class="narrative-text"><h2 id="sceneTitle">눈을 뜨다</h2><p id="story"></p></div><button id="nextTextBtn" class="next-text" aria-label="다음 문장">계속 읽기 <span>⌄</span></button><div id="choices" class="choices"></div></section>
+<footer class="bottom-hud"><div class="mind"><svg viewBox="0 0 64 20" aria-hidden="true"><path d="M0 10h16l4-5 5 12 7-15 5 8h27"/></svg><div><span>의식</span><strong id="mindText">유지됨</strong></div><div class="mind-meter"><i id="mindBar"></i></div></div><div class="bottom-actions"><button id="journalBtn" class="toolbar-button"><svg><use href="#i-book"/></svg>단서 수첩<span id="journalCount">0</span></button><button id="saveBtn" class="toolbar-button"><svg><use href="#i-save"/></svg><span>저장</span></button><button id="fullscreenBtn" class="icon-button desktop-control" aria-label="전체 화면"><svg><use href="#i-expand"/></svg></button></div></footer>
+</main>
+<div id="cinematic" class="cinematic" hidden role="dialog" aria-modal="true" aria-label="기억과 공포 장면"><img id="cinemaImage" alt=""><div class="cinema-shade"></div><div class="film-grain"></div><div class="cinema-top"><span id="cinemaLabel">기억의 파편</span><button id="skipCinemaBtn" class="text-button">건너뛰기</button></div><div class="cinema-copy"><span id="cinemaMeta"></span><p id="cinemaText" aria-live="polite"></p></div><div class="cinema-progress"><i id="cinemaProgress"></i></div></div>
+<div id="knockGame" class="knock-game" hidden role="dialog" aria-modal="true" aria-label="네 번째 노크까지 눈 감기"><div class="knock-top"><span>제1수문 앞</span><button id="knockPauseBtn" class="text-button">잠시 멈추기</button></div><div class="knock-content"><p class="overline">세 번째 규칙</p><h2 id="knockTitle">눈을 감아.</h2><p id="knockCopy">네 번의 노크가 끝날 때까지.<br>손을 떼면, 눈이 떠진다.</p><div id="knockMarks" class="knock-marks" aria-label="노크 0회"><i></i><i></i><i></i><i></i></div><p id="knockCaption" class="knock-caption" aria-live="polite">아직 문을 열지 마.</p><button id="holdBtn" class="hold-button"><svg><use href="#i-eye"/></svg><span>누르고 눈 감기</span><i id="holdProgress"></i></button><button id="tapModeBtn" class="text-button">길게 누르기 어려워요 · 한 번 눌러 진행</button></div></div>
+<dialog id="modal" class="modal"><div class="modal-header"><span id="modalLabel">기록</span><button id="closeModalBtn" class="close-button" aria-label="닫기">×</button></div><div id="modalBody"></div></dialog>
+<div id="toast" class="toast" role="status"></div>
+<noscript><p>이 게임을 플레이하려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript><script type="module" src="game.js"></script>
+</body></html>
