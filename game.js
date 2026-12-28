@@ -1,5 +1,5 @@
-import { FirstPerson as Exploration } from './first-person.js?v=visual3';
-import { Presence } from './presence.js';
+import { FirstPerson as Exploration } from './first-person.js?v=mouse4';
+import { Presence } from './presence.js?v=mouse4';
 import { scenes } from './story.js';
 import { SAVE_KEY, MANUAL_KEY, freshState, restoreState, enterScene, guardScene, journalEntries, unlock, retryCheckpoint, serialize } from './core.mjs';
 import { Soundscape } from './audio.js';
@@ -34,7 +34,7 @@ let presence=null;
 const explorer=new Exploration({getState:()=>state,enabled:()=>playing&&!busy&&!presence?.hiding&&!$('modal').open&&$('cinematic').hidden&&$('knockGame').hidden&&!document.hidden,interact:investigate,footstep:()=>sound.play('step'),onUnlock:()=>{if(playing&&!busy&&!$('modal').open&&$('cinematic').hidden)pauseMenu()}});
 presence=new Presence({explorer,getState:()=>state,paused:()=>!playing||busy||$('modal').open||!$('cinematic').hidden||document.hidden,sound,caption,toast,
  onCaught:()=>{caption('[ 바로 뒤에서 숨소리가 멎었다 ]');go('gameover')},
- onComplete:()=>{if(!state.events.includes('patrolComplete'))state.events.push('patrolComplete');state.mind=Math.min(100,state.mind+4);save();$('objective').textContent='이제 비상계단으로 내려가라';$('story').textContent='철문이 닫혔다. 다시는 저 발소리를 듣고 싶지 않다.';caption('[ 발소리가 사라졌다 · 이제 이동해도 된다 ]',5000);toast('위기를 넘겼다. 비상계단 열쇠를 사용하자.');}
+ onComplete:()=>{if(!state.events.includes('patrolComplete'))state.events.push('patrolComplete');state.mind=Math.min(100,state.mind+4);save();$('objective').textContent='이제 비상계단으로 내려가라';$('story').textContent='철문이 닫혔다. 다시는 저 발소리를 듣고 싶지 않다.';caption('[ 발소리가 사라졌다 · 이제 이동해도 된다 ]',5000);toast('위기를 넘겼다. 비상계단 열쇠를 사용하자.');explorer.resumeLook();}
 });
 function syncPresence(){
  if(explorer.zone==='hall'&&!explorer.ending&&state.items.includes('비상계단 열쇠')&&!state.events.includes('patrolComplete'))presence.start();
@@ -78,13 +78,13 @@ async function go(target,{instant=false}={}){
   const result=enterScene(state,target);if(!result.ok)return false;
   drawScene();save();$('transition').classList.remove('active');
   if(target!==previous){sound.play(['drawer','bed','photo','trash'].includes(target)?'paper':target==='key'?'key':'door')}
-  if(target==='room'&&!state.events.includes('controls')){state.events.push('controls');toast('WASD 이동 · 화면 클릭 후 마우스 시점 · E 조사 · F 손전등 · ESC 일시정지')}
+  if(target==='room'&&!state.events.includes('controls')){state.events.push('controls');toast('WASD 이동 · 마우스로 둘러보기 · E 조사 · F 손전등 · ESC 일시정지')}
   if(!state.events.includes(target)&&cinemas[target]){await playCinema(target);state.events.push(target);save()}
   if(result.evidence){toast(`단서 기록 · ${result.evidence.category}`);sound.play('key')}
   if(target==='hall'&&result.first){flash();caption('[ 복도 끝에서 카트 바퀴 소리 ]')}
   if(target==='stairs'){caption('[ 뒤에서 누군가 이름을 부른다 ]',3800)}
   return true;
- }finally{busy=false;$('transition').classList.remove('active')}
+ }finally{busy=false;$('transition').classList.remove('active');explorer.resumeLook()}
 }
 async function act(target){
  if(busy||!playing||$('modal').open||!$('knockGame').hidden)return;recoverSound();sound.play('tap');
@@ -92,7 +92,7 @@ async function act(target){
  if(target==='@keypad'){if(state.scene==='monitor'){state.scene='nurse';drawScene();save()}openKeypad();return}
  if(target==='@notebook'){openModal('당직 수첩',`<h2>오늘의 당직</h2><div class="evidence"><span class="category">마지막 기록 · 04:44</span><p>오늘 입원한 환자는 모두 이름이 없다.\n단 한 명, 차량 번호로 들어온 사람이 있다.\n\n“열쇠 보관함 번호는 개원 사진 뒤에.”</p></div>`);sound.play('paper');return}
  if(target==='@knocks'){startKnocks();return}
- if(target==='@retry'){state.walk=null;explorer.reset();retryCheckpoint(state);drawScene();save();flash();return}
+ if(target==='@retry'){state.walk=null;explorer.reset();retryCheckpoint(state);drawScene();save();flash();explorer.resumeLook();return}
  if(target==='@menu'){mainMenu();return}
  if(target==='@ending'){openEnding();return}
  return go(target);
@@ -191,8 +191,8 @@ async function playCinema(id){
 }
 
 function openModal(label,html){explorer.stop();$('modal').classList.remove('inspect-modal');$('modalLabel').textContent=label;$('modalBody').innerHTML=html;if(!$('modal').open)$('modal').showModal();sound.setDuck(.35)}
-function closeModal(){if($('modal').open)$('modal').close()}
-$('closeModalBtn').onclick=closeModal;$('modal').addEventListener('close',()=>sound.setDuck(1));
+function closeModal(){if($('modal').open){$('modal').close();explorer.resumeLook()}}
+$('closeModalBtn').onclick=closeModal;$('modal').addEventListener('close',()=>{sound.setDuck(1);if(!explorer.lookActive)explorer.resumeLook()});
 $('modal').addEventListener('click',e=>{if(e.target===$('modal')){const r=$('modal').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeModal()}});
 function openJournal(selected=state.journal.at(-1)){
  const ids=state.journal;const entry=journalEntries[selected];
@@ -228,23 +228,23 @@ function openSettings(){
  $('settingMotion').onchange=e=>{settings.motion=e.target.checked;saveSettings()};$('settingTap').onchange=e=>{settings.tapHold=e.target.checked;saveSettings()};
  $('testSoundBtn').onclick=()=>{settings.sound=true;if(settings.master===0)settings.master=.72;sound.start();saveSettings();$('settingSound').checked=true;$('setting-master').value=Math.round(settings.master*100);$('output-master').textContent=Math.round(settings.master*100)+'%';const done=()=>{sound.play('test');const el=$('soundTestStatus');if(el)el.textContent=soundStatus==='playing'?'배경음이 재생 중입니다. 효과음 확인음도 두 번 울립니다.':'재생을 요청했습니다. 소리가 없으면 기기의 미디어 음량을 확인하세요.'};if(sound.ctx)sound.ctx.resume().then(done).catch(done);else done()};
 }
-function pauseMenu(){if(!playing||busy)return;if(!$('knockGame').hidden)stopKnocks();openModal('일시정지',`<h2>잠시, 숨을 고른다.</h2><p>${esc(scenes[state.scene].loc)} · 단서 ${state.journal.length}개</p><button id="resumeBtn" class="full-button">게임 계속하기 ${svg('arrow')}</button><button id="pauseSaveBtn" class="full-button">현재 진행 저장 ${svg('save')}</button><button id="loadManualBtn" class="full-button" ${restoreState(read(MANUAL_KEY))?'':'disabled'}>수동 저장 불러오기</button><button id="pauseSettingsBtn" class="full-button">환경 설정</button><button id="pauseGuideBtn" class="full-button">플레이 방법</button><button id="returnMenuBtn" class="full-button">메인 메뉴로</button><p class="subtext">장소를 이동할 때 자동으로 저장됩니다.</p>`);$('resumeBtn').onclick=closeModal;$('pauseSaveBtn').onclick=()=>{$('pauseSaveBtn').textContent=save(true)?'저장 완료':'저장 실패 · 브라우저 저장 공간을 확인하세요.'};$('loadManualBtn').onclick=()=>{const saved=restoreState(read(MANUAL_KEY));if(saved){closeModal();presence.stop();state=saved;explorer.reset();drawScene();save();toast('수동 저장한 지점으로 돌아왔습니다.')}};$('pauseSettingsBtn').onclick=openSettings;$('pauseGuideBtn').onclick=()=>showGuide(false);$('returnMenuBtn').onclick=()=>{closeModal();mainMenu()}}
+function pauseMenu(){if(!playing||busy)return;if(!$('knockGame').hidden)stopKnocks();openModal('일시정지',`<h2>잠시, 숨을 고른다.</h2><p>${esc(scenes[state.scene].loc)} · 단서 ${state.journal.length}개</p><button id="resumeBtn" class="full-button">게임 계속하기 ${svg('arrow')}</button><button id="pauseSaveBtn" class="full-button">현재 진행 저장 ${svg('save')}</button><button id="loadManualBtn" class="full-button" ${restoreState(read(MANUAL_KEY))?'':'disabled'}>수동 저장 불러오기</button><button id="pauseSettingsBtn" class="full-button">환경 설정</button><button id="pauseGuideBtn" class="full-button">플레이 방법</button><button id="returnMenuBtn" class="full-button">메인 메뉴로</button><p class="subtext">장소를 이동할 때 자동으로 저장됩니다.</p>`);$('resumeBtn').onclick=closeModal;$('pauseSaveBtn').onclick=()=>{$('pauseSaveBtn').textContent=save(true)?'저장 완료':'저장 실패 · 브라우저 저장 공간을 확인하세요.'};$('loadManualBtn').onclick=()=>{const saved=restoreState(read(MANUAL_KEY));if(saved){closeModal();presence.stop();state=saved;explorer.reset();drawScene();save();explorer.resumeLook();toast('수동 저장한 지점으로 돌아왔습니다.')}};$('pauseSettingsBtn').onclick=openSettings;$('pauseGuideBtn').onclick=()=>showGuide(false);$('returnMenuBtn').onclick=()=>{closeModal();mainMenu()}}
 function openEnding(){const minutes=Math.max(1,Math.ceil(state.elapsed/60));openModal('프롤로그 완료',`<h2>당신은 아직 살아 있다.</h2><p>살인자는 아니었다.\n하지만 아무 잘못도 없었던 건 아니다.</p><div class="ending-stats"><div><strong>04F</strong><span>도달한 층</span></div><div><strong>${state.journal.length} / 7</strong><span>발견한 단서</span></div><div><strong>${minutes}분</strong><span>이번 플레이</span></div></div><p>프롤로그가 끝났습니다.\n4층부터 1층까지의 수문은 다음 장의 이야기입니다.</p><button id="endJournalBtn" class="full-button">발견한 단서 다시 읽기 ${svg('book')}</button><button id="endMenuBtn" class="full-button">메인 메뉴로 ${svg('arrow')}</button>`);$('endJournalBtn').onclick=()=>openJournal();$('endMenuBtn').onclick=()=>{closeModal();mainMenu()}}
 function confirmNew(){const old=restoreState(read(SAVE_KEY));if(!old){showGuide(true);return}openModal('새 게임',`<h2>다시 눈을 뜨겠습니까?</h2><p>자동 저장된 진행이 새 게임으로 바뀝니다.\n수동 저장은 그대로 보관됩니다.</p><button id="confirmNewBtn" class="full-button warn">새 게임 시작</button><button id="cancelNewBtn" class="full-button">돌아가기</button>`);$('confirmNewBtn').onclick=()=>showGuide(true);$('cancelNewBtn').onclick=closeModal}
 function showGuide(start=false){
- openModal('살아 돌아오기 위한 안내',`<div class="onboarding"><p class="overline">사멸리 · 영안병동</p><h2>당신의 눈으로,<br>병동을 살펴보세요.</h2><div class="control-guide"><div><strong>내 눈으로 병원 탐색</strong><span><kbd>WASD</kbd> 이동 · 화면 클릭 후 마우스로 시점 회전<br><kbd>E</kbd> 조사 · <kbd>ESC</kbd> 일시정지·커서 해제</span></div><div><strong>물건 안에 남은 흔적</strong><span>서랍을 당기고, 액자를 뒤집으세요.<br>발견한 단서는 수첩에 기록됩니다.</span></div><div><strong>발소리가 다가오면</strong><span><kbd>F</kbd> 또는 손전등 버튼으로 불을 끄세요.<br>운반 카트 뒤에 몸을 숨길 수 있습니다.</span></div><div><strong>진행은 자동 저장</strong><span>일시정지 메뉴에서 저장·이어하기.<br>위험 구간 중 불러오면 그 구간부터 재도전합니다.</span></div></div><div class="sound-check-row"><button id="guideSoundBtn">소리 확인</button><p id="guideSoundStatus">이어폰을 권장합니다.<br>발소리와 효과음은 자막으로도 표시됩니다.</p></div><button id="guideStartBtn" class="full-button">${start?'병실에서 눈뜨기':'확인'}</button><p class="chapter-note">현재 플레이 구간: 7층 병실부터 4층 수문 앞까지</p></div>`);
+ openModal('살아 돌아오기 위한 안내',`<div class="onboarding"><p class="overline">사멸리 · 영안병동</p><h2>당신의 눈으로,<br>병동을 살펴보세요.</h2><div class="control-guide"><div><strong>내 눈으로 병원 탐색</strong><span><kbd>WASD</kbd> 이동 · 마우스를 움직여 시점 회전<br><kbd>E</kbd> 조사 · <kbd>ESC</kbd> 일시정지·커서 해제</span></div><div><strong>물건 안에 남은 흔적</strong><span>서랍을 당기고, 액자를 뒤집으세요.<br>발견한 단서는 수첩에 기록됩니다.</span></div><div><strong>발소리가 다가오면</strong><span><kbd>F</kbd> 또는 손전등 버튼으로 불을 끄세요.<br>운반 카트 뒤에 몸을 숨길 수 있습니다.</span></div><div><strong>진행은 자동 저장</strong><span>일시정지 메뉴에서 저장·이어하기.<br>위험 구간 중 불러오면 그 구간부터 재도전합니다.</span></div></div><div class="sound-check-row"><button id="guideSoundBtn">소리 확인</button><p id="guideSoundStatus">이어폰을 권장합니다.<br>발소리와 효과음은 자막으로도 표시됩니다.</p></div><button id="guideStartBtn" class="full-button">${start?'병실에서 눈뜨기':'확인'}</button><p class="chapter-note">현재 플레이 구간: 7층 병실부터 4층 수문 앞까지</p></div>`);
  $('guideSoundBtn').onclick=()=>{settings.sound=true;if(settings.master===0)settings.master=.72;sound.start();saveSettings();Promise.resolve(sound.ctx?.resume()).then(()=>{sound.play('test');if($('guideSoundStatus'))$('guideSoundStatus').textContent=soundStatus==='playing'?'BGM 재생 중 · 확인음이 두 번 울립니다.':'화면의 소리 버튼과 기기 음량을 확인해 주세요.'})};
  $('guideStartBtn').onclick=()=>{closeModal();if(start)beginNew()};
 }
 let startingGame=false;
 async function prepareWorld(){if(startingGame)return false;startingGame=true;const ready=await explorer.ensureReady();startingGame=false;return ready;}
 function enterPlay(){playing=true;$('mainMenu').hidden=true;$('playScreen').hidden=false;sound.start();window.scrollTo({top:0,behavior:'instant'})}
-async function beginNew(){if(!await prepareWorld())return;presence.stop();presence.light=true;presence.paintLight();sound.start();state=freshState();explorer.reset();enterPlay();await go('wake',{instant:true});await go('room',{instant:true})}
-async function continueGame(){const saved=restoreState(read(SAVE_KEY));if(!saved){toast('불러올 수 있는 저장이 없습니다.');refreshMenu();return}if(!await prepareWorld())return;presence.stop();state=saved;explorer.reset();enterPlay();drawScene();$('viewport').focus({preventScroll:true})}
+async function beginNew(){if(!await prepareWorld())return;presence.stop();presence.light=true;presence.paintLight();sound.start();state=freshState();explorer.reset();enterPlay();explorer.resumeLook();await go('wake',{instant:true});await go('room',{instant:true})}
+async function continueGame(){const saved=restoreState(read(SAVE_KEY));if(!saved){toast('불러올 수 있는 저장이 없습니다.');refreshMenu();return}if(!await prepareWorld())return;presence.stop();state=saved;explorer.reset();enterPlay();drawScene();$('viewport').focus({preventScroll:true});explorer.resumeLook()}
 function mainMenu(){explorer.stop();save();presence.stop();playing=false;clearInterval(typeTimer);stopKnocks();$('playScreen').hidden=true;$('mainMenu').hidden=false;refreshMenu();sound.setScene('menu');$('continueBtn').hidden?$('newBtn').focus():$('continueBtn').focus();window.scrollTo({top:0,behavior:'instant'})}
 
 function startKnocks(){
- if(state.scene!=='floor4'||busy)return;stopKnocks();
+ if(state.scene!=='floor4'||busy)return;explorer.stop();stopKnocks();
  knock=createTrial(settings.tapHold);
  $('knockGame').hidden=false;$('playScreen').inert=true;$('knockGame').classList.remove('eyes-closed');$('holdProgress').style.width='0%';$('knockMarks').querySelectorAll('i').forEach(el=>el.classList.remove('heard'));$('knockMarks').setAttribute('aria-label','노크 0회');$('knockTitle').textContent='눈을 감아.';$('knockCaption').textContent='아직 문을 열지 마.';$('knockCopy').innerHTML=knock.tap?'네 번의 노크가 끝날 때까지 기다리세요.<br>버튼을 다시 누르면 눈이 떠집니다.':'네 번의 노크가 끝날 때까지.<br>손을 떼면, 눈이 떠진다.';$('holdBtn').querySelector('span').textContent=knock.tap?'눈 감고 기다리기':'누르고 눈 감기';$('holdBtn').focus();sound.setDuck(.35);
 }

@@ -26,7 +26,7 @@ export class Presence {
  start() {
   if (this.run) return;
   this.run = createPatrol(); this.lastPhase = null; this.hiding = false;
-  this.explorer.stop(); this.explorer.pos={x:49,y:74}; this.explorer.paint();this.explorer.nearby();this.explorer.persist();
+  this.explorer.stop({releaseMouse:false}); this.explorer.pos={x:49,y:74}; this.explorer.paint();this.explorer.nearby();this.explorer.persist();
   $('presenceHUD').hidden=false; $('wardPresence').hidden=false;
   $('sceneFrame').classList.add('encounter');
   this.sound.setScene('pursuit'); this.sound.play('door');
@@ -51,7 +51,7 @@ export class Presence {
  leaveCover() {
   if (!this.hiding) return;
   this.hiding=false;$('sceneFrame').classList.remove('in-cover');$('patient')?.classList.remove('concealed');this.explorer.setCover?.(false);$('leaveCoverBtn').hidden=true;
-  this.paintStatus();$('viewport').focus({preventScroll:true});
+  this.paintStatus();$('viewport').focus({preventScroll:true});this.explorer.resumeLook?.();
  }
  paintStatus() {
   if (!this.run) return;

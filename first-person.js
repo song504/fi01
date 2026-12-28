@@ -15,9 +15,9 @@ export class FirstPerson {
   try{this.renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});}catch{this.renderer=new SoftwareRenderer();this.software=true;}
   this.quality='high';this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));if(!this.software){this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;}this.renderer.outputColorSpace=T.SRGBColorSpace;
   this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.18;
-  this.canvas=this.renderer.domElement;this.canvas.id='firstPersonCanvas';this.canvas.setAttribute('aria-label','1인칭 병원 탐색. 화면을 클릭한 뒤 WASD로 걷고 마우스로 둘러보세요. ESC 일시정지.');
+  this.canvas=this.renderer.domElement;this.canvas.id='firstPersonCanvas';this.canvas.setAttribute('aria-label','1인칭 병원 탐색. WASD로 걷고 마우스를 움직여 둘러보세요. E 조사, ESC 일시정지.');
   $('viewport').prepend(this.canvas);document.body.classList.add('first-person');
-  $('viewport').insertAdjacentHTML('beforeend','<div id="fpTargets" class="fp-targets"></div><div id="crosshair" class="crosshair" aria-hidden="true"></div><div id="lookHint" class="look-hint">화면 클릭 · 마우스로 둘러보기</div>');
+  $('viewport').insertAdjacentHTML('beforeend','<div id="fpTargets" class="fp-targets"></div><div id="crosshair" class="crosshair" aria-hidden="true"></div><div id="lookHint" class="look-hint">마우스로 둘러보기 · WASD 이동</div>');
   $('sceneFrame').insertAdjacentHTML('beforeend','<div class="movement-controls"><div id="joystick" class="joystick" role="group" aria-label="이동 조이스틱"><i></i><span>이동</span></div><button id="interactBtn" class="interact-button" disabled><small>E · 조사</small><span>가까이 다가가기</span></button></div><div id="areaNav" class="area-nav" hidden aria-label="주변 장소"></div>');
   document.querySelector('.movement-controls').insertAdjacentHTML('afterbegin','<div class="pc-keyboard-hint"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동</span><span><kbd>J</kbd> 단서 수첩 <kbd>ESC</kbd> 일시정지</span></div>');
   this.loader=new T.TextureLoader();
@@ -39,8 +39,9 @@ export class FirstPerson {
  applyQuality(){if(this.software)return;this.renderer.shadowMap.enabled=this.quality==='high';this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,this.quality==='high'?1.6:1));this.layout();}
  disposeScene(){this.world?.dispose();this.world=null;}
  mount(sceneId){
-  const next=zoneFor(sceneId),previous=this.zone,state=this.getState();this.stop();
+  const next=zoneFor(sceneId),previous=this.zone,state=this.getState();this.stop({releaseMouse:false});
   this.ending=['prologueEnd','gameover','gameover2'].includes(sceneId);
+  if(this.ending)this.stop();
   if(next!==previous){
    this.disposeScene();this.zone=next;this.config=rooms[next];this.scene=new T.Scene();this.scene.background=new T.Color(0x0b1214);this.scene.fog=new T.FogExp2(0x111b1a,.026);if(this.environmentTarget){this.scene.environment=this.environmentTarget.texture;this.scene.environmentIntensity=.32;}
    this.scene.add(this.camera);this.buildRoom();
@@ -68,16 +69,18 @@ export class FirstPerson {
  layout(){const r=$('viewport').getBoundingClientRect();if(!r.width||!r.height)return;this.renderer.setSize(r.width,r.height,false);this.camera.aspect=r.width/r.height;this.camera.updateProjectionMatrix();}
  paint(){this.camera.rotation.set(this.pitch,this.yaw,0,'YXZ');this.camera.updateMatrixWorld();if(this.scene)this.renderer.render(this.scene,this.camera);}
  clearInput(){this.keys.clear();this.axis={x:0,y:0};this.stickId=null;if($('joystick'))$('joystick').querySelector('i').style.transform='';}
- stop(){this.clearInput();this.path=[];this.pending=null;this.lookPointer=null;if(document.pointerLockElement===this.canvas){this.suppressUnlock=true;document.exitPointerLock();}}
+ stop({releaseMouse=true}={}){this.clearInput();this.path=[];this.pending=null;this.lookPointer=null;this.lastMouse=null;if(releaseMouse){this.lookActive=false;document.body.classList.remove('free-look');if(document.pointerLockElement===this.canvas){this.suppressUnlock=true;document.exitPointerLock();}}}
+ resumeLook(){if(!this.enabled()||this.ending)return;this.lookActive=true;this.lastMouse=null;document.body.classList.add('free-look');this.lockMouse();}
+ mouseFallback(){this.lockPending=false;this.lockUnavailable=true;$('lookHint').textContent='마우스로 둘러보기 · WASD 이동';$('lookHint').classList.remove('learned');}
  lockMouse(){
-  if(!this.enabled()||this.ending||document.pointerLockElement===this.canvas)return;
-  if(!this.canvas.requestPointerLock){this.lockUnavailable=true;return;}
-  const fail=()=>{this.lockUnavailable=true;$('lookHint').textContent='마우스를 누른 채 드래그 · WASD 이동';$('lookHint').classList.remove('learned');};
-  try{this.canvas.requestPointerLock()?.catch(fail);}catch{fail();}
+  if(!this.lookActive||!this.enabled()||this.ending||this.lockPending||document.pointerLockElement===this.canvas)return;
+  if(!this.canvas.requestPointerLock){this.mouseFallback();return;}
+  this.lockPending=true;
+  try{this.canvas.requestPointerLock()?.catch(()=>this.mouseFallback());}catch{this.mouseFallback();}
  }
  look(dx,dy){this.path=[];this.pending=null;this.yaw-=dx*this.sensitivity*.001;this.pitch=clamp(this.pitch-dy*this.sensitivity*.001,-.9,.9);$('lookHint').classList.add('learned');this.persist();}
  approach(spot){if(!this.enabled()||this.ending)return;this.path=walkRoute(this.config,this.camera.position,{x:spot.walk[0],z:spot.walk[1]});this.pending=spot;this.lookPointer=null;}
- useNearest(){if(!this.enabled()||!this.nearest)return;this.stop();this.interact(this.nearest.id);}
+ useNearest(){if(!this.enabled()||!this.nearest)return;this.stop({releaseMouse:false});this.interact(this.nearest.id);}
  nearby(){
   if(!this.config)return;this.nearest=null;let best=2.6;
   const forward=new T.Vector3(-Math.sin(this.yaw),0,-Math.cos(this.yaw));
@@ -86,14 +89,23 @@ export class FirstPerson {
   $('crosshair').classList.toggle('ready',!!this.nearest);
  }
  bindInput(){
-  document.addEventListener('keydown',e=>{if(!this.enabled()||e.ctrlKey||e.metaKey||e.altKey||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;const key=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key)){e.preventDefault();this.keys.add(key);this.path=[];this.pending=null;}if(key==='e'&&!e.repeat){e.preventDefault();this.useNearest();}});
-  document.addEventListener('keyup',e=>this.keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>this.clearInput());document.addEventListener('visibilitychange',()=>this.clearInput());
-  document.addEventListener('pointerlockchange',()=>{const locked=document.pointerLockElement===this.canvas,was=this.mouseLocked;this.mouseLocked=locked;document.body.classList.toggle('mouse-captured',locked);this.clearInput();this.lookPointer=null;if(locked){this.lockUnavailable=false;$('lookHint').classList.add('learned');}else{$('lookHint').textContent='화면 클릭 · 마우스로 둘러보기';$('lookHint').classList.remove('learned');if(was&&!this.suppressUnlock)this.onUnlock?.();this.suppressUnlock=false;}});
-  document.addEventListener('pointerlockerror',()=>{this.lockUnavailable=true;$('lookHint').textContent='마우스를 누른 채 드래그 · WASD 이동';});
-  document.addEventListener('mousemove',e=>{if(document.pointerLockElement===this.canvas&&this.enabled())this.look(e.movementX,e.movementY);});
-  this.canvas.onpointerdown=e=>{if(!this.enabled())return;if(document.pointerLockElement===this.canvas){if(e.button===0)this.useNearest();return;}if(e.pointerType==='mouse'&&!this.lockUnavailable){this.lockMouse();return;}this.lookPointer={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,dragged:false};this.canvas.setPointerCapture(e.pointerId);};
-  this.canvas.onpointermove=e=>{if(document.pointerLockElement===this.canvas)return;const p=this.lookPointer;if(!p||p.id!==e.pointerId||!this.enabled())return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;if(Math.hypot(e.clientX-p.startX,e.clientY-p.startY)>5)p.dragged=true;if(p.dragged)this.look(dx,dy);};
-  this.canvas.onpointerup=e=>{const p=this.lookPointer;this.lookPointer=null;if(!p||p.dragged||!this.enabled())return;const r=this.canvas.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),this.camera);const hit=ray.intersectObjects(this.targets,false)[0];if(hit){this.approach(hit.object.userData.spot);}};
+  document.addEventListener('keydown',e=>{if(!this.enabled()||e.ctrlKey||e.metaKey||e.altKey||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;const key=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key)){e.preventDefault();if(!e.repeat)this.lockMouse();this.keys.add(key);this.path=[];this.pending=null;}if(key==='e'&&!e.repeat){e.preventDefault();this.useNearest();}});
+  document.addEventListener('keyup',e=>this.keys.delete(e.key.toLowerCase()));
+  const loseFocus=()=>{const active=this.lookActive;this.stop();if(active)this.onUnlock?.();};
+  window.addEventListener('blur',loseFocus);document.addEventListener('visibilitychange',()=>{if(document.hidden)loseFocus();});
+  document.addEventListener('pointerlockchange',()=>{const locked=document.pointerLockElement===this.canvas,was=this.mouseLocked;this.mouseLocked=locked;this.lockPending=false;document.body.classList.toggle('mouse-captured',locked);this.clearInput();this.lookPointer=null;this.lastMouse=null;if(locked){if(!this.lookActive){this.suppressUnlock=true;document.exitPointerLock();return;}this.suppressUnlock=false;this.lockUnavailable=false;$('lookHint').classList.add('learned');}else{$('lookHint').textContent='마우스로 둘러보기 · WASD 이동';$('lookHint').classList.remove('learned');if(was&&!this.suppressUnlock){this.lookActive=false;document.body.classList.remove('free-look');this.onUnlock?.();}this.suppressUnlock=false;}});
+  document.addEventListener('pointerlockerror',()=>this.mouseFallback());
+  document.addEventListener('mousemove',e=>{
+   if(!this.lookActive||!this.enabled()||this.ending){this.lastMouse=null;return;}
+   if(document.pointerLockElement===this.canvas){this.look(e.movementX,e.movementY);return;}
+   if(e.target!==this.canvas){this.lastMouse=null;return;}
+   const previous=this.lastMouse;this.lastMouse={x:e.clientX,y:e.clientY};
+   if(previous)this.look(e.clientX-previous.x,e.clientY-previous.y);
+  });
+  this.canvas.onpointerdown=e=>{if(!this.enabled())return;if(e.pointerType==='mouse'){if(e.button===0)this.useNearest();return;}this.lookPointer={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,dragged:false};this.canvas.setPointerCapture(e.pointerId);};
+  this.canvas.onpointermove=e=>{if(e.pointerType==='mouse'||document.pointerLockElement===this.canvas)return;const p=this.lookPointer;if(!p||p.id!==e.pointerId||!this.enabled())return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;if(Math.hypot(e.clientX-p.startX,e.clientY-p.startY)>5)p.dragged=true;if(p.dragged)this.look(dx,dy);};
+  this.canvas.onpointerup=e=>{if(e.pointerType==='mouse')return;const p=this.lookPointer;this.lookPointer=null;if(!p||p.dragged||!this.enabled())return;const r=this.canvas.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),this.camera);const hit=ray.intersectObjects(this.targets,false)[0];if(hit){this.approach(hit.object.userData.spot);}};
+  this.canvas.onpointerleave=()=>{this.lastMouse=null;};
   this.canvas.onpointercancel=()=>{this.lookPointer=null};this.canvas.oncontextmenu=e=>e.preventDefault();
   $('interactBtn').onclick=()=>this.useNearest();
   const stick=$('joystick'),move=e=>{const r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,len=Math.hypot(x,y),scale=len>35?35/len:1;this.axis={x:x*scale/35,y:y*scale/35};stick.querySelector('i').style.transform=`translate(${x*scale}px,${y*scale}px)`;this.path=[];this.pending=null;};
