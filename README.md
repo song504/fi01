@@ -18,6 +18,8 @@
 
 환경 설정의 `그래픽 품질`에서 고화질 또는 성능 우선을 고릅니다. WebGL을 사용할 수 없으면 간소화 모드임을 화면에 표시하고 더 가벼운 모델을 불러옵니다. 이 모드에는 PBR 법선 재질과 실시간 투영 그림자가 없습니다. 첫 실행에는 모델 로딩 화면이 표시됩니다.
 
+환경 그래픽 보강: 회색 타일의 2K 색상 텍스처, 아이보리 벽과 녹색 하단 벽, 벽의 균열·누수 흔적, 모서리의 접촉 음영을 적용했습니다. 병실에는 창가의 차가운 빛, 단서 서랍 위의 작은 스탠드, 라디에이터, 산소·전기 패널과 입원 기록을 배치했습니다. 고화질 모드는 2048×2048 손전등 그림자, HDR 조명 번짐, FXAA 가장자리 보정을 적용하고 성능 모드는 후처리와 실시간 그림자를 생략합니다. 고화질 GPU의 실측 프레임 속도와 최종 명암은 아직 검증하지 못했습니다.
+
 복도 휠체어는 무료 Higgsfield 3D Jutsu에서 추가 제작하고 검토한 원본 모델입니다. 바퀴살·브레이크·손잡이·처진 좌석이 입체 구조로 들어가며, 통로 충돌 범위도 함께 반영했습니다. 프로젝트의 제작본은 https://higgsfield.ai/3d-jutsu/d1466d59-e54e-4330-b485-081671863489 에 있습니다.
 
 ## 개발 및 검증
@@ -27,5 +29,7 @@
 `node --test tests/*.test.mjs`로 진행·저장·경로·충돌·위협 규칙을 검증하고, `python tests/validate-static.py`로 파일 참조와 음원을 확인합니다. `python tests/validate-models.py`는 GLB 내장 버퍼·인덱스·스킨 가중치·애니메이션과 PBR 이미지 파일을 검사합니다. Python 검사에는 NumPy와 Pillow, 음원 검사에는 ffmpeg가 필요합니다. 이전 프롤로그 전체 경로 및 저장 복구, 이번 가구 교체 후 서랍 접근과 단서 획득을 브라우저에서 확인했습니다. 테스트 브라우저는 WebGL이 비활성화되어 실제 Windows GPU의 그림자 품질과 프레임 속도는 검증하지 못했습니다.
 
 원본 Blender 제작 스크립트는 `tools/assets/`에 있습니다. Blender 4.3에서 `blender -b --python tools/assets/props/build_props.py`, `blender -b --python tools/assets/creature/builder.py`, `blender -b --python tools/assets/materials/build_materials.py`를 실행하면 각 스크립트 폴더에 모델·재질과 검토 이미지가 생성됩니다. 이어서 `tools/assets/build_lods.py`를 Blender로 실행하여 간소화 모델을 만듭니다. 완성 파일을 `dist/assets/models/`와 `dist/assets/materials/`에 복사합니다. Three.js 번들 원본은 `tools/three-entry.mjs`이며 GLTFLoader, SkeletonUtils, RoundedBoxGeometry, RoomEnvironment를 포함합니다.
+
+`dist/ward-details.js`는 원본 절차적 표면 텍스처와 환경 소품을 생성합니다. `node tools/build-three.mjs`로 Three.js와 EffectComposer·RenderPass·UnrealBloomPass·OutputPass·FXAAPass를 다시 번들링할 수 있습니다. 후처리 순서는 장면 렌더 → HDR bloom → 톤 매핑·색 공간 변환 → FXAA입니다.
 
 이미지·음원·외부 코드의 출처는 [ASSET_CREDITS.md](ASSET_CREDITS.md)를 참조하세요. Three.js의 MIT 라이선스는 정적 파일의 `vendor/THREE-LICENSE.txt`에 포함됩니다.

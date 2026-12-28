@@ -1,4 +1,4 @@
-import * as T from './vendor/three.module.js?v=visual3';
+import * as T from './vendor/three.module.js?v=atmosphere5';
 
 // Geometry-based fallback for browsers without WebGL. Its limitation is shown in the UI.
 // It draws the authored GLB LODs and evaluates their skeletons; GPU shadows/normal maps

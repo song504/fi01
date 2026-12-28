@@ -1,8 +1,8 @@
-import * as T from './vendor/three.module.js?v=visual3';
-import {WardWorld,loadWardResources,createWardMaterials} from './ward-world.js?v=visual3';
-import { SoftwareRenderer } from './software-renderer.js?v=visual3';
+import * as T from './vendor/three.module.js?v=atmosphere5';
+import {WardWorld,loadWardResources,createWardMaterials} from './ward-world.js?v=atmosphere5';
+import { SoftwareRenderer } from './software-renderer.js?v=atmosphere5';
 import { zoneFor } from './navigation.mjs';
-import { rooms, moveCamera, walkRoute, safeView } from './firstperson-model.mjs?v=visual3';
+import { rooms, moveCamera, walkRoute, safeView } from './firstperson-model.mjs?v=atmosphere5';
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const angleDelta=(to,from)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
@@ -35,15 +35,21 @@ export class FirstPerson {
   this.loading.querySelector('h2').textContent='병동을 불러오지 못했습니다';this.loading.querySelector('.asset-progress').textContent='연결을 확인한 뒤 다시 불러와 주세요.';this.loading.querySelector('progress').hidden=true;
   if(!this.loading.querySelector('button')){const button=document.createElement('button');button.textContent='다시 불러오기';button.className='full-button';button.onclick=()=>location.reload();this.loading.firstElementChild.append(button);}return false;
  }
- buildRoom(){this.world=new WardWorld({scene:this.scene,zone:this.zone,config:this.config,resources:this.resources,materials:this.materials,software:this.software,photoMap:this.photoMap,getState:this.getState});this.group=this.world.group;this.enemy=this.world.enemy;this.lamp=this.world.flashlight;this.lamps=this.world.lights;this.applyQuality();}
- applyQuality(){if(this.software)return;this.renderer.shadowMap.enabled=this.quality==='high';this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,this.quality==='high'?1.6:1));this.layout();}
- disposeScene(){this.world?.dispose();this.world=null;}
+ buildRoom(){this.world=new WardWorld({scene:this.scene,zone:this.zone,config:this.config,resources:this.resources,materials:this.materials,software:this.software,photoMap:this.photoMap,getState:this.getState});this.group=this.world.group;this.enemy=this.world.enemy;this.lamp=this.world.flashlight;this.lamps=this.world.lights;this.setupPost();this.applyQuality();}
+ setupPost(){
+  if(this.software)return;
+  this.composer=new T.EffectComposer(this.renderer);this.composer.addPass(new T.RenderPass(this.scene,this.camera));
+  this.bloom=new T.UnrealBloomPass(new T.Vector2(512,512),.16,.35,1.05);this.composer.addPass(this.bloom);
+  this.composer.addPass(new T.OutputPass());this.composer.addPass(new T.FXAAPass());
+ }
+ applyQuality(){if(this.software)return;this.renderer.shadowMap.enabled=this.quality==='high';this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,this.quality==='high'?2:1));this.composer?.setPixelRatio(this.renderer.getPixelRatio());this.layout();}
+ disposeScene(){if(this.composer){for(const pass of this.composer.passes)pass.dispose?.();this.composer.dispose();this.composer=null;}this.world?.dispose();this.world=null;}
  mount(sceneId){
   const next=zoneFor(sceneId),previous=this.zone,state=this.getState();this.stop({releaseMouse:false});
   this.ending=['prologueEnd','gameover','gameover2'].includes(sceneId);
   if(this.ending)this.stop();
   if(next!==previous){
-   this.disposeScene();this.zone=next;this.config=rooms[next];this.scene=new T.Scene();this.scene.background=new T.Color(0x0b1214);this.scene.fog=new T.FogExp2(0x111b1a,.026);if(this.environmentTarget){this.scene.environment=this.environmentTarget.texture;this.scene.environmentIntensity=.32;}
+   this.disposeScene();this.zone=next;this.config=rooms[next];this.scene=new T.Scene();this.scene.background=new T.Color(0x080e10);this.scene.fog=new T.FogExp2(0x0c1517,.032);if(this.environmentTarget){this.scene.environment=this.environmentTarget.texture;this.scene.environmentIntensity=.24;}
    this.scene.add(this.camera);this.buildRoom();
    const saved=state.view?.zone===next?safeView(state.view):null;
    this.camera.position.set(saved?.x??this.config.spawn[0],1.58,saved?.z??this.config.spawn[1]);this.yaw=saved?.yaw??this.config.yaw;this.pitch=saved?.pitch??0;
@@ -66,8 +72,9 @@ export class FirstPerson {
  setCover(hidden){this.cover=hidden;if(hidden){this.yaw=-.22;this.pitch=.03;}}
  reset(){this.zone=null;this.stop();}
  persist(){this.getState().view={zone:this.zone,x:this.camera.position.x,z:this.camera.position.z,yaw:this.yaw,pitch:this.pitch};}
- layout(){const r=$('viewport').getBoundingClientRect();if(!r.width||!r.height)return;this.renderer.setSize(r.width,r.height,false);this.camera.aspect=r.width/r.height;this.camera.updateProjectionMatrix();}
- paint(){this.camera.rotation.set(this.pitch,this.yaw,0,'YXZ');this.camera.updateMatrixWorld();if(this.scene)this.renderer.render(this.scene,this.camera);}
+ layout(){const r=$('viewport').getBoundingClientRect();if(!r.width||!r.height)return;this.renderer.setSize(r.width,r.height,false);this.composer?.setSize(r.width,r.height);this.camera.aspect=r.width/r.height;this.camera.updateProjectionMatrix();}
+ renderFrame(dt=0){if(this.composer&&this.quality==='high')this.composer.render(dt);else this.renderer.render(this.scene,this.camera);}
+ paint(){this.camera.rotation.set(this.pitch,this.yaw,0,'YXZ');this.camera.updateMatrixWorld();if(this.scene)this.renderFrame();}
  clearInput(){this.keys.clear();this.axis={x:0,y:0};this.stickId=null;if($('joystick'))$('joystick').querySelector('i').style.transform='';}
  stop({releaseMouse=true}={}){this.clearInput();this.path=[];this.pending=null;this.lookPointer=null;this.lastMouse=null;if(releaseMouse){this.lookActive=false;document.body.classList.remove('free-look');if(document.pointerLockElement===this.canvas){this.suppressUnlock=true;document.exitPointerLock();}}}
  resumeLook(){if(!this.enabled()||this.ending)return;this.lookActive=true;this.lastMouse=null;document.body.classList.add('free-look');this.lockMouse();}
@@ -127,6 +134,6 @@ export class FirstPerson {
   const brightness=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--brightness'))||1.18;this.renderer.toneMappingExposure=brightness;
   this.nearby();
   const r=this.canvas.getBoundingClientRect();for(const {spot,button}of this.markers){const v=new T.Vector3(...spot.at).project(this.camera),d=Math.hypot(spot.at[0]-this.camera.position.x,spot.at[2]-this.camera.position.z);button.hidden=v.z<0||v.z>1||Math.abs(v.x)>1.1||Math.abs(v.y)>1.1||this.ending;button.style.left=(v.x*.5+.5)*r.width+'px';button.style.top=(-v.y*.5+.5)*r.height+'px';button.classList.toggle('near',this.nearest===spot);button.classList.toggle('distant',d>5);button.classList.toggle('cover-target',encounter&&spot.id==='cart');}
-  if(!this.software||!this.lastRender||now-this.lastRender>33){this.renderer.render(this.scene,this.camera);this.lastRender=now;}
+  if(!this.software||!this.lastRender||now-this.lastRender>33){this.renderFrame(dt);this.lastRender=now;}
  }
 }

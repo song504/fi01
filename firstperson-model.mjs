@@ -1,6 +1,6 @@
 // Metres, with the camera looking toward negative Z at yaw zero.
 export const rooms = {
- room:{width:8,depth:12,spawn:[0,4],yaw:0,obstacles:[[-3.45,-1.45,1.65,4.65],[-3.45,-1.45,-3.9,-.9],[1.65,3.45,.7,3.7],[2,3.4,-2.5,-1.1]],spots:[
+ room:{width:8,depth:12,spawn:[0,4],yaw:0,obstacles:[[-3.45,-1.45,1.65,4.65],[-3.45,-1.45,-3.9,-.9],[1.65,3.45,.7,3.7],[2,3.4,-2.5,-1.1],[3.64,3.96,-3.05,-.95],[3.64,3.96,1.45,3.55]],spots:[
   {id:'drawer',label:'침대 옆 서랍',at:[2.65,.9,-1.8],walk:[1.15,-1.4]},
   {id:'bed',label:'커튼 뒤 침대',at:[-2.55,1.3,-2.2],walk:[-.9,-2.3]},
   {id:'exitRoom',label:'병실 문',at:[0,1.4,-5.8],walk:[0,-4.45],kind:'door'},

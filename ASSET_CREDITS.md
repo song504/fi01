@@ -19,3 +19,8 @@ No external asset server is required during gameplay. Recorded sound effects are
 - `assets/materials/`: original tileable procedural Blender bakes (base color, tangent-space normal, roughness, and floor AO). These are authored materials, not photographed/scanned PBR assets. The manifest records real-world repeat sizes. Sources are under `tools/assets/` in the original project.
 - Earlier generated hospital scene images and character sheets remain bundled for menus, investigations, or legacy presentation; they are not the primary first-person room geometry.
 - `assets/models/wheelchair*.glb`: original model authored and visually reviewed in Higgsfield 3D Jutsu, project `d1466d59-e54e-4330-b485-081671863489`, revision 2 (2026-12-28). Includes tubular frame, 48 rear-wheel spokes, hand rims, caster forks, brakes and a sagging vinyl seat. Built with Python geometry and plain PBR materials, without paid AI generation. Exported to this game with three material groups and a reduced polygon version. Creation scripts and export helper are in `tools/assets/`.
+
+## Environmental detail and lighting
+
+- `ward-details.js`: original deterministic Canvas textures for plaster, fine-grained 2K floor tiles, acoustic ceiling panels, wear, structural occlusion and a fictional hospital chart; original radiator, wall-panel and bedside-lamp geometry. No scanned textures or third-party images are used for this pass.
+- The bundled Three.js postprocessing classes (EffectComposer, RenderPass, UnrealBloomPass, OutputPass and FXAAPass) remain covered by the bundled Three.js MIT license. These effects run only in the accelerated high-quality renderer.
