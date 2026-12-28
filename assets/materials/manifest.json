@@ -1,0 +1,39 @@
+{
+  "wall": {
+    "baseColor": "wall-baseColor.jpg",
+    "normal": "wall-normal.png",
+    "roughness": "wall-roughness.jpg",
+    "tileMeters": 1.8,
+    "source": "Original Blender procedural material; build_materials.py",
+    "license": "Original project asset (no third-party content)",
+    "creation": "Tileable Blender shader bake, not a scanned or AI-generated photograph"
+  },
+  "floor": {
+    "baseColor": "floor-baseColor.jpg",
+    "normal": "floor-normal.png",
+    "roughness": "floor-roughness.jpg",
+    "tileMeters": 2.0,
+    "source": "Original Blender procedural material; build_materials.py",
+    "license": "Original project asset (no third-party content)",
+    "creation": "Tileable Blender shader bake, not a scanned or AI-generated photograph",
+    "ao": "floor-ao.jpg"
+  },
+  "metal": {
+    "baseColor": "metal-baseColor.jpg",
+    "normal": "metal-normal.png",
+    "roughness": "metal-roughness.jpg",
+    "tileMeters": 1.0,
+    "source": "Original Blender procedural material; build_materials.py",
+    "license": "Original project asset (no third-party content)",
+    "creation": "Tileable Blender shader bake, not a scanned or AI-generated photograph"
+  },
+  "linen": {
+    "baseColor": "linen-baseColor.jpg",
+    "normal": "linen-normal.png",
+    "roughness": "linen-roughness.jpg",
+    "tileMeters": 0.65,
+    "source": "Original Blender procedural material; build_materials.py",
+    "license": "Original project asset (no third-party content)",
+    "creation": "Tileable Blender shader bake, not a scanned or AI-generated photograph"
+  }
+}

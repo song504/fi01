@@ -11,3 +11,11 @@ No external asset server is required during gameplay. Recorded sound effects are
 
 - `ward-materials.png`: original generated 2×2 hospital material atlas, OpenAI image generation, 2026-12-21.
 - `vendor/three.module.js`: Three.js 0.188.0, MIT; full license in `vendor/THREE-LICENSE.txt`.
+
+## Authored 3D upgrade
+
+- `assets/models/hospital-bed*.glb`, `bedside-cabinet*.glb`, `medical-cart*.glb`, `curtain*.glb`: original Blender models made for this project, including embedded original surface textures. Full and reduced polygon versions are bundled. No third-party model downloads are used.
+- `assets/models/ward-presence*.glb`: original rigged patient-like presence with original Idle and Walk animations and embedded baked textures. This replaces the earlier billboard during corridor patrols. It is a prologue presence, not a finalized 4F–1F guardian design.
+- `assets/materials/`: original tileable procedural Blender bakes (base color, tangent-space normal, roughness, and floor AO). These are authored materials, not photographed/scanned PBR assets. The manifest records real-world repeat sizes. Sources are under `tools/assets/` in the original project.
+- Earlier generated hospital scene images and character sheets remain bundled for menus, investigations, or legacy presentation; they are not the primary first-person room geometry.
+- `assets/models/wheelchair*.glb`: original model authored and visually reviewed in Higgsfield 3D Jutsu, project `d1466d59-e54e-4330-b485-081671863489`, revision 2 (2026-12-28). Includes tubular frame, 48 rear-wheel spokes, hand rims, caster forks, brakes and a sagging vinyl seat. Built with Python geometry and plain PBR materials, without paid AI generation. Exported to this game with three material groups and a reduced polygon version. Creation scripts and export helper are in `tools/assets/`.

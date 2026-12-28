@@ -6,7 +6,7 @@ export const rooms = {
   {id:'exitRoom',label:'병실 문',at:[0,1.4,-5.8],walk:[0,-4.45],kind:'door'},
   {id:'memory',label:'내가 누웠던 침대',at:[-2.4,.9,3.2],walk:[-.9,3.4]}
  ]},
- hall:{width:6,depth:22,spawn:[.3,8.3],yaw:0,obstacles:[[-2.85,-1.45,-.1,1.15],[1.7,2.8,4.4,5.6]],spots:[
+ hall:{width:6,depth:22,spawn:[.3,8.3],yaw:0,obstacles:[[-2.85,-1.45,-.1,1.15],[1.7,2.8,4.4,5.6],[1.5,2.85,-7.65,-6.75]],spots:[
   {id:'photo',label:'개원 기념사진',at:[-2.87,1.8,4.4],walk:[-1.45,4.4]},
   {id:'trash',label:'폐기물 통',at:[2.25,.8,5],walk:[.7,5]},
   {id:'cart',label:'운반 카트 뒤 숨기',at:[-2.1,.8,.5],walk:[-2.15,1.75],kind:'hide'},
