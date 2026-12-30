@@ -1,7 +1,8 @@
-import { FirstPerson as Exploration } from './first-person.js?v=atmosphere5';
+import {PhoneInspection} from './phone-inspection.js?v=stairphone6';
+import { FirstPerson as Exploration } from './first-person.js?v=stairphone6';
 import { Presence } from './presence.js?v=mouse4';
 import { scenes } from './story.js';
-import { SAVE_KEY, MANUAL_KEY, freshState, restoreState, enterScene, guardScene, journalEntries, unlock, retryCheckpoint, serialize } from './core.mjs';
+import { SAVE_KEY, MANUAL_KEY, freshState, restoreState, enterScene, guardScene, journalEntries, unlock, retryCheckpoint, serialize } from './core.mjs?v=stairphone6';
 import { Soundscape } from './audio.js';
 import { createTrial, advanceTrial, releaseTrial } from './trial.mjs';
 const $ = id => document.getElementById(id);
@@ -98,6 +99,9 @@ async function act(target){
  return go(target);
 }
 
+let phoneInspector=null;
+function disposePhone(){phoneInspector?.dispose();phoneInspector=null;}
+$('modal').addEventListener('close',disposePhone);
 function inspection(label,html){openModal(label,html);$('modal').classList.add('inspect-modal')}
 async function investigate(id){
  if(busy||!playing||$('modal').open)return;recoverSound();sound.play('tap');
@@ -157,11 +161,17 @@ function inspectBed(){
  $('curtainBtn').onclick=()=>{sound.play('paper');$('bedEvidence').classList.add('opened');$('takeMapBtn').hidden=false};$('takeMapBtn').onclick=()=>{closeModal();go('bed')};
 }
 function inspectTrash(){
- if(state.items.includes('보안실 출입증')){openJournal('trash');return}
- inspection('복도 · 의료폐기물 통','<div id="trashEvidence" class="trash-evidence"><button id="binLid" class="bin-lid">뚜껑 열기 ↑</button><div class="bin-interior"><button id="phoneBtn" class="evidence-phone" hidden><small>수신 전화</small><strong>나</strong><span>통화</span></button><button id="takePassBtn" class="evidence-card security-card" hidden><small>SECURITY</small><strong>보안실 출입증</strong><span>7F / 간호사실</span></button></div></div><p id="phoneCaption" class="inspect-instruction">뚜껑 안쪽에서 진동음이 들린다.</p>');
- $('binLid').onclick=()=>{$('binLid').style.pointerEvents='none';$('trashEvidence').classList.add('opened');$('phoneBtn').hidden=false;sound.play('phone');$('phoneCaption').textContent='발신자가… 나다.'};
- $('phoneBtn').onclick=()=>{sound.play('static');$('phoneBtn').hidden=true;$('takePassBtn').hidden=false;$('phoneCaption').textContent='“시체는 살아 있었어.” 꺼진 화면 아래에 출입증이 있다.'};
- $('takePassBtn').onclick=()=>{closeModal();go('trash')};
+ if(state.items.includes('보안실 출입증')){inspectPhone(true);return}
+ inspection('복도 · 의료폐기물 통','<div id="trashEvidence" class="trash-evidence"><button id="binLid" class="bin-lid">뚜껑 열기 ↑</button><div class="bin-interior"><button id="phoneBtn" class="phone-pickup" hidden>진동하는 휴대전화 집기</button></div></div><p id="phoneCaption" class="inspect-instruction">뚜껑 안쪽에서 진동음이 들린다.</p>');
+ $('binLid').onclick=()=>{$('binLid').style.pointerEvents='none';$('trashEvidence').classList.add('opened');$('phoneBtn').hidden=false;sound.play('phone');$('phoneCaption').textContent='깨진 액정에 불이 들어온다.'};
+ $('phoneBtn').onclick=()=>inspectPhone(false);
+}
+function inspectPhone(collected=false){
+ inspection('증거 조사 · 휴대전화',`<div class="inspection-meta"><span>발신자 · 나</span><span>04:44</span></div><div id="phoneStage" class="phone-stage"></div><div class="phone-view-tools"><button id="phoneFrontBtn">앞면</button><button id="phoneBackBtn">뒷면</button><button id="phoneZoomInBtn" aria-label="휴대전화 확대">확대</button><button id="phoneZoomOutBtn" aria-label="휴대전화 축소">축소</button></div><p class="phone-controls">마우스로 끌어 회전 · 휠로 확대</p><p id="phoneCaption" class="inspect-instruction">옆면의 버튼이 망가져 있다. 발신자가… 나다.</p><button id="answerPhoneBtn" class="full-button">전화 받기</button><button id="takePassBtn" class="full-button" hidden>${collected?'통화 기록 보기':'휴대전화 아래의 출입증 챙기기'}</button>`);
+ phoneInspector=new PhoneInspection($('phoneStage'),explorer.resources.models.phone,{software:explorer.software,environment:explorer.environmentTarget?.texture});
+ $('phoneFrontBtn').onclick=()=>phoneInspector.face();$('phoneBackBtn').onclick=()=>phoneInspector.face(true);$('phoneZoomInBtn').onclick=()=>phoneInspector.zoom(-.035);$('phoneZoomOutBtn').onclick=()=>phoneInspector.zoom(.035);
+ $('answerPhoneBtn').onclick=()=>{sound.play('static');phoneInspector.answer();$('answerPhoneBtn').hidden=true;$('takePassBtn').hidden=false;$('phoneCaption').textContent='“시체는 살아 있었어.” 꺼진 화면 아래에 출입증이 있다.'};
+ $('takePassBtn').onclick=()=>{if(collected){openJournal('trash');return}closeModal();go('trash')};
 }
 function openKeyDrawer(){
  inspection('간호사실 · 잠금 해제','<div class="key-evidence"><span class="key-tag">7F — 4F</span><button id="takeKeyBtn" class="physical-key" aria-label="비상계단 열쇠 집기"><i></i><b></b></button><p>생존 · 판정 보류</p></div><p class="inspect-instruction">보관함이 열렸다. 열쇠를 집자.</p>');$('takeKeyBtn').onclick=()=>{closeModal();go('key')};
@@ -190,7 +200,7 @@ async function playCinema(id){
  }}finally{if(run.skip)sound.stopEffects();$('cinematic').hidden=true;$('cinematic').classList.remove('blackout','scare','impact-light');$('playScreen').inert=false;sound.setDuck(1);cinemaRun=null;$('viewport').focus({preventScroll:true})}
 }
 
-function openModal(label,html){explorer.stop();$('modal').classList.remove('inspect-modal');$('modalLabel').textContent=label;$('modalBody').innerHTML=html;if(!$('modal').open)$('modal').showModal();sound.setDuck(.35)}
+function openModal(label,html){disposePhone();explorer.stop();$('modal').classList.remove('inspect-modal');$('modalLabel').textContent=label;$('modalBody').innerHTML=html;if(!$('modal').open)$('modal').showModal();sound.setDuck(.35)}
 function closeModal(){if($('modal').open){$('modal').close();explorer.resumeLook()}}
 $('closeModalBtn').onclick=closeModal;$('modal').addEventListener('close',()=>{sound.setDuck(1);if(!explorer.lookActive)explorer.resumeLook()});
 $('modal').addEventListener('click',e=>{if(e.target===$('modal')){const r=$('modal').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeModal()}});

@@ -1,4 +1,4 @@
-import * as T from './vendor/three.module.js?v=atmosphere5';
+import * as T from './vendor/three.module.js?v=stairphone6';
 
 // Original, deterministic surface art. These are material textures, not scene images.
 function random(seed=704){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
@@ -9,6 +9,17 @@ function canvasTexture(size,paint,repeat=false){
  return texture;
 }
 export function createDetailMaps(){
+ const door=canvasTexture(1024,(ctx,s)=>{
+  const rng=random(605);ctx.fillStyle='#4e6058';ctx.fillRect(0,0,s,s);
+  // Wear follows the latch, kick plate and edges of the steel leaf.
+  for(let i=0;i<230;i++){
+   const y=rng()*s,x=i%3===0?rng()*40:i%3===1?s-40+rng()*40:s*.83+rng()*45;
+   ctx.fillStyle=i%4===0?'rgba(155,146,119,.35)':'rgba(30,39,33,.19)';ctx.fillRect(x,y,1+rng()*4,2+rng()*23);
+  }
+  const smudge=ctx.createRadialGradient(s*.84,s*.59,5,s*.84,s*.59,100);smudge.addColorStop(0,'rgba(23,29,24,.30)');smudge.addColorStop(1,'rgba(23,29,24,0)');ctx.fillStyle=smudge;ctx.fillRect(0,0,s,s);
+  for(let i=0;i<22000;i++){ctx.fillStyle=i%2?'rgba(213,205,176,.035)':'rgba(0,0,0,.04)';ctx.fillRect(rng()*s,rng()*s,.5+rng()*1.2,.5+rng()*2);}
+  for(let i=0;i<42;i++){ctx.strokeStyle='rgba(168,168,143,.15)';ctx.lineWidth=.8;const x=rng()*s,y=s*(.65+rng()*.3);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+6+rng()*45,y+3+rng()*10);ctx.stroke();}
+ });
  const wall=canvasTexture(1024,(ctx,s)=>{
   const rng=random(704),data=ctx.createImageData(s,s);
   for(let y=0;y<s;y++)for(let x=0;x<s;x++){
@@ -56,7 +67,7 @@ export function createDetailMaps(){
   ctx.fillStyle='#646657';ctx.font='21px sans-serif';ctx.fillText('성명',54,177);ctx.fillText('판정 보류',191,177);ctx.fillText('04:44',348,213);
   ctx.strokeStyle='#6c312a';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(191,166);ctx.lineTo(292,177);ctx.moveTo(195,181);ctx.lineTo(286,163);ctx.stroke();
  });
- return {wall,floor,ceiling,stain,edge,scuff,chart};
+ return {wall,floor,ceiling,stain,edge,scuff,chart,door};
 }
 
 export function addWardDetails(world){

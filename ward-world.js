@@ -1,7 +1,9 @@
-import * as T from './vendor/three.module.js?v=atmosphere5';
-import {createDetailMaps,addWardDetails} from './ward-details.js?v=atmosphere5';
+import * as T from './vendor/three.module.js?v=stairphone6';
+import {createDetailMaps,addWardDetails} from './ward-details.js?v=stairphone6';
+import {buildStairwell} from './stairwell.js?v=stairphone6';
+import {createPhoneDisplay} from './phone-inspection.js?v=stairphone6';
 
-const MODEL_FILES={bed:'hospital-bed',cabinet:'bedside-cabinet',cart:'medical-cart',curtain:'curtain',creature:'ward-presence',wheelchair:'wheelchair'};
+const MODEL_FILES={bed:'hospital-bed',cabinet:'bedside-cabinet',cart:'medical-cart',curtain:'curtain',creature:'ward-presence',wheelchair:'wheelchair',phone:'evidence-phone'};
 const modelURL=name=>`assets/models/${name}.glb`;
 
 export async function loadWardResources(renderer,onProgress=()=>{}){
@@ -36,7 +38,8 @@ export function createWardMaterials(resources){
  const mat=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.78,envMapIntensity:.2,...extra});
  const wall=pbr('wall',{map:details.wall,normalScale:new T.Vector2(.28,.28)}),lowerWall=wall.clone();lowerWall.color.set(0x5b7168);lowerWall.roughness=.76;
  const metal=pbr('metal',{color:0xcbd0c5,roughness:.62,metalness:.55});
- return {wall,lowerWall,floor:pbr('floor',{map:details.floor,normalScale:new T.Vector2(.22,.22),roughness:.68,envMapIntensity:.38}),metal,ceiling:mat(0xffffff,{map:details.ceiling}),dark:mat(0x111b1b),trim:mat(0x46554e,{metalness:.55,roughness:.48}),sheet:mat(0xc2beaa),wood:mat(0x534c3d),rubber:mat(0x171a19,{roughness:.96}),glass:mat(0x66877f,{transparent:true,opacity:.16,roughness:.12,metalness:.15,depthWrite:false}),window:mat(0x0c1826,{roughness:.19,metalness:.4}),lamp:new T.MeshBasicMaterial({color:new T.Color(1.8,2.1,1.72)}),warmLamp:new T.MeshBasicMaterial({color:new T.Color(2.1,1.3,.6)}),red:new T.MeshStandardMaterial({color:0x711e13,emissive:0xa0200d,emissiveIntensity:.8}),paper:mat(0xbdb9a0,{side:T.DoubleSide})};
+ const door=pbr('metal',{map:details.door,color:0xffffff,metalness:.35,roughness:.66,normalScale:new T.Vector2(.17,.17)});
+ return {wall,lowerWall,door,floor:pbr('floor',{map:details.floor,normalScale:new T.Vector2(.22,.22),roughness:.68,envMapIntensity:.38}),metal,ceiling:mat(0xffffff,{map:details.ceiling}),dark:mat(0x111b1b),trim:mat(0x46554e,{metalness:.55,roughness:.48}),sheet:mat(0xc2beaa),wood:mat(0x534c3d),rubber:mat(0x171a19,{roughness:.96}),glass:mat(0x66877f,{transparent:true,opacity:.16,roughness:.12,metalness:.15,depthWrite:false}),window:mat(0x0c1826,{roughness:.19,metalness:.4}),lamp:new T.MeshBasicMaterial({color:new T.Color(1.8,2.1,1.72)}),warmLamp:new T.MeshBasicMaterial({color:new T.Color(2.1,1.3,.6)}),red:new T.MeshStandardMaterial({color:0x711e13,emissive:0xa0200d,emissiveIntensity:.8}),paper:mat(0xbdb9a0,{side:T.DoubleSide})};
 }
 
 function metreUV(geometry,tileMeters=1){
@@ -54,7 +57,7 @@ function metreUV(geometry,tileMeters=1){
 export class WardWorld{
  constructor({scene,zone,config,resources,materials,software,photoMap,getState}){
   Object.assign(this,{scene,zone,config,resources,materials,software,photoMap,getState});this.group=new T.Group();scene.add(this.group);this.lights=[];this.accentLights=[];this.fixtureMaterials=[];this.ownedMaterials=[];this.ownedTextures=new Set();this.mixers=[];
-  this.buildArchitecture();this.buildFurniture();addWardDetails(this);this.buildPresence();
+  this.buildArchitecture();if(zone!=='stairs'){this.buildFurniture();addWardDetails(this);}this.buildPresence();
  }
  box(w,h,d,x,y,z,material=this.materials.metal,{round=0,parent=this.group,metric=0,layer=1,shadow=true}={}){
   let geometry;
@@ -87,19 +90,32 @@ export class WardWorld{
   const mat=new T.MeshBasicMaterial({map:this.shadowMap,transparent:true,opacity:.58,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});this.ownedMaterials.push(mat);
   const mesh=new T.Mesh(new T.PlaneGeometry(size[0]*1.3,size[1]*1.3),mat);mesh.rotation.x=-Math.PI/2;mesh.rotation.z=-rotation;mesh.position.set(x,.006,z);mesh.userData.renderLayer=0;this.group.add(mesh);
  }
- door(x,z,rotation,title){
-  const m=this.materials,g=new T.Group();g.position.set(x,0,z);g.rotation.y=rotation;this.group.add(g);
+ door(x,z,rotation,title,baseY=0){
+  const m=this.materials,g=new T.Group();g.position.set(x,baseY,z);g.rotation.y=rotation;this.group.add(g);
   for(const side of [-1,1])this.box(.115,2.7,.22,side*.8,1.35,.03,m.trim,{round:.018,parent:g});
   this.box(1.72,.12,.22,0,2.65,.03,m.trim,{round:.012,parent:g});
-  this.box(1.43,2.5,.11,0,1.27,.05,m.metal,{round:.015,parent:g,metric:1.4});
+  this.box(1.5,2.57,.035,0,1.28,-.02,m.rubber,{round:.018,parent:g});
+  this.box(1.43,2.5,.11,0,1.27,.05,m.door,{round:.015,parent:g});
   this.box(.52,.85,.02,0,1.87,.12,m.dark,{round:.022,parent:g});this.box(.45,.77,.015,0,1.87,.14,m.window,{round:.014,parent:g});
   for(const off of [-.13,0,.13])this.tube([[off,1.5,.157],[off,2.24,.157]],.006,m.trim,g);
-  this.tube([[.53,.98,.13],[.53,.98,.22],[.29,.98,.22]],.022,m.trim,g);
-  this.box(1.3,.31,.018,0,.21,.125,m.trim,{round:.008,parent:g});
+  this.box(.11,.29,.015,.53,1.02,.116,m.metal,{round:.02,parent:g});
+  this.tube([[.53,1.06,.13],[.53,1.06,.23],[.29,1.06,.23]],.022,m.metal,g);
+  this.box(1.3,.31,.018,0,.21,.125,m.metal,{round:.008,parent:g,metric:.7});
+  for(const y of [.35,1.27,2.3]){
+   this.tube([[-.716,y-.065,.09],[-.716,y+.065,.09]],.019,m.metal,g);
+   this.box(.08,.11,.015,-.68,y,.117,m.trim,{round:.007,parent:g});
+  }
+  this.box(.32,.11,.09,.36,2.44,.15,m.metal,{round:.022,parent:g});
+  this.tube([[.35,2.51,.21],[.08,2.56,.3],[-.1,2.6,.06]],.012,m.trim,g);
+  for(const xx of [-.61,.61])for(const yy of [.12,.3]){
+   const screw=new T.Mesh(new T.CylinderGeometry(.012,.012,.006,8),m.trim);screw.rotation.x=Math.PI/2;screw.position.set(xx,yy,.139);g.add(screw);
+  }
   this.box(.08,.13,.035,.56,1.48,.135,m.dark,{round:.01,parent:g});this.box(.025,.025,.01,.56,1.51,.16,m.red,{parent:g});
-  this.label(title,1.3,.31,x+Math.sin(rotation)*.17,2.92,z+Math.cos(rotation)*.17,rotation);
+  this.label(title,1.3,.31,x+Math.sin(rotation)*.17,baseY+2.92,z+Math.cos(rotation)*.17,rotation);
+  return g;
  }
  buildArchitecture(){
+  if(this.zone==='stairs'){buildStairwell(this);this.buildBaseLighting();return;}
   const {width:w,depth:d}=this.config,m=this.materials,maps=this.resources.maps;
   this.box(w,.1,d,0,-.055,0,m.floor,{metric:maps.floor.tileMeters,layer:0,shadow:false});
   this.box(w,.1,d,0,3.3,0,m.ceiling,{metric:.6,layer:0,shadow:false});
@@ -131,8 +147,11 @@ export class WardWorld{
     const beam=new T.SpotLight(index%3===0?0xe3dcb8:0xa5c6c6,18*strength,9,1.04,.7,2);beam.position.set(0,3.04,z);beam.target.position.set(0,0,z);beam.castShadow=true;beam.shadow.mapSize.set(1024,1024);beam.shadow.bias=-.0002;beam.shadow.normalBias=.02;beam.shadow.camera.near=.1;beam.shadow.camera.far=10;beam.userData.baseIntensity=18*strength;this.scene.add(beam,beam.target);this.shadowLights.push(beam);
    }
   }
-  this.ambient=new T.HemisphereLight(0xa6bcc4,0x2d2b20,.22);this.scene.add(this.ambient);
-  this.flashlight=new T.SpotLight(0xf3e9ce,19,16,.43,.58,1.5);this.flashlight.castShadow=!this.software;this.flashlight.shadow.mapSize.set(2048,2048);this.flashlight.shadow.bias=-.00015;this.flashlight.shadow.normalBias=.018;this.flashlight.shadow.camera.near=.08;this.flashlight.shadow.camera.far=18;this.scene.add(this.flashlight,this.flashlight.target);
+  this.buildBaseLighting();
+ }
+ buildBaseLighting(){
+  this.ambient=new T.HemisphereLight(0xa6bcc4,0x2d2b20,this.ambientLevel??.22);this.scene.add(this.ambient);
+  this.flashlight=new T.SpotLight(0xf3e9ce,15,16,.34,.7,1.5);this.flashlight.castShadow=!this.software;this.flashlight.shadow.mapSize.set(2048,2048);this.flashlight.shadow.bias=-.00015;this.flashlight.shadow.normalBias=.018;this.flashlight.shadow.camera.near=.08;this.flashlight.shadow.camera.far=18;this.scene.add(this.flashlight,this.flashlight.target);
  }
  buildFurniture(){
   const m=this.materials,{width:w,depth:d}=this.config;
@@ -176,7 +195,15 @@ export class WardWorld{
   for(let i=0;i<5;i++){const paper=this.panel(.16+i*.017,.23,-w/2+.28+(i%2)*.22,.012,-d/2+1+i*.27,m.paper);paper.rotation.set(-Math.PI/2,0,i*.8);paper.userData.renderLayer=0;}
  }
  bin(x,z){
-  const m=this.materials;this.box(.82,.94,.78,x,.53,z,m.metal,{round:.09,metric:1});this.box(.9,.1,.88,x,1.04,z,m.trim,{round:.04});this.box(.24,.04,.08,x,1.12,z+.2,m.rubber,{round:.015});this.label('의료 폐기물',.6,.2,x,.6,z+.4);
+  const m=this.materials;
+  this.box(.82,.08,.78,x,.1,z,m.metal,{round:.035,metric:1});
+  for(const side of [-1,1]){this.box(.035,.88,.78,x+side*.4,.56,z,m.metal,{round:.018,metric:1});this.box(.78,.88,.035,x,.56,z+side*.37,m.metal,{round:.018,metric:1});}
+  this.box(.75,.05,.7,x,.82,z,m.dark,{round:.02});
+  const lid=new T.Group();lid.position.set(x,1.04,z-.41);lid.rotation.x=-.26;this.group.add(lid);
+  this.box(.9,.065,.88,0,0,.41,m.trim,{round:.025,parent:lid});this.box(.24,.04,.08,0,.05,.61,m.rubber,{round:.015,parent:lid});
+  this.label('의료 폐기물',.6,.2,x,.6,z+.4);
+  const phone=this.resources.models.phone.scene.clone(true);phone.rotation.set(-Math.PI/2,0,.18);phone.position.set(x+.1,.86,z+.15);this.group.add(phone);
+  this.binPhoneDisplay=createPhoneDisplay(phone);
   for(const dx of [-.31,.31])this.tube([[x+dx,.1,z+.3],[x+dx,.1,z-.3]],.065,m.rubber);
  }
  chair(x,z,rotation){
@@ -205,10 +232,10 @@ export class WardWorld{
   this.enemy.position.copy(next);this.previousThreat=next;
  }
  animate(dt,now,camera,lightOn,encounter,motion){
-  const flash=this.flashlight;flash.position.copy(camera.position);flash.position.add(new T.Vector3(.12,-.17,0).applyQuaternion(camera.quaternion));flash.target.position.copy(camera.position).add(new T.Vector3(0,-.04,-1).applyQuaternion(camera.quaternion));flash.intensity=lightOn?19:0;
+  const flash=this.flashlight;flash.position.copy(camera.position);flash.position.add(new T.Vector3(.22,-.24,0).applyQuaternion(camera.quaternion));flash.target.position.copy(camera.position).add(new T.Vector3(0,-.12,-4).applyQuaternion(camera.quaternion));flash.intensity=lightOn?15:0;
   const flicker=motion?.97+.03*Math.sin(now*.019):1;
   this.lights.forEach((light,i)=>light.intensity=light.userData.baseIntensity*(encounter?.12:i===1?flicker:1));
-  this.shadowLights.forEach(light=>light.intensity=light.userData.baseIntensity*(encounter?.1:1));this.ambient.intensity=encounter?.1:.22;
+  this.shadowLights.forEach(light=>light.intensity=light.userData.baseIntensity*(encounter?.1:1));this.ambient.intensity=encounter?.1:(this.ambientLevel??.22);
   this.accentLights.forEach(light=>light.intensity=light.userData.baseIntensity*(encounter?.3:1));
   this.fixtureMaterials.forEach((mat,i)=>mat.color.copy(mat.userData.baseColor).multiplyScalar(encounter?.12:(i===1?flicker:1)));
   if(this.enemy.visible){
@@ -219,6 +246,7 @@ export class WardWorld{
   }
  }
  dispose(){
+  this.binPhoneDisplay?.dispose();
   this.mixer?.stopAllAction();if(this.enemy)this.mixer?.uncacheRoot(this.enemy);
   this.scene.traverse(o=>{if(o.geometry&&!o.userData.sharedAsset)o.geometry.dispose();if(o.isLight){o.shadow?.map?.dispose();}});
   for(const material of this.ownedMaterials)material.dispose();for(const texture of this.ownedTextures)texture.dispose();this.shadowMap?.dispose();

@@ -1,6 +1,6 @@
 import { scenes } from './story.js';
 import { zones, constrain } from './navigation.mjs';
-import { safeView } from './firstperson-model.mjs';
+import { safeView } from './firstperson-model.mjs?v=stairphone6';
 
 export const SAVE_KEY = 'samyeolli-save';
 export const MANUAL_KEY = 'samyeolli-manual-v3';

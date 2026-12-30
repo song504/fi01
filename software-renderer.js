@@ -1,4 +1,4 @@
-import * as T from './vendor/three.module.js?v=atmosphere5';
+import * as T from './vendor/three.module.js?v=stairphone6';
 
 // Geometry-based fallback for browsers without WebGL. Its limitation is shown in the UI.
 // It draws the authored GLB LODs and evaluates their skeletons; GPU shadows/normal maps
@@ -9,6 +9,7 @@ export class SoftwareRenderer{
  setSize(w,h){this.width=w;this.height=h;this.domElement.width=Math.max(1,Math.round(w*this.ratio));this.domElement.height=Math.max(1,Math.round(h*this.ratio));}
  shadedPattern(map,material,light){
   let variants=this.patterns.get(map);if(!variants){variants=new Map();this.patterns.set(map,variants);}
+  if(variants.version!==map.version){variants.clear();variants.version=map.version;}
   const level=material.transparent?16:Math.max(3,Math.min(16,Math.round(light*16))),key=material.color.getHexString()+':'+level;
   if(variants.has(key))return variants.get(key);
   const img=map.image,scale=Math.min(1,512/Math.max(img.width,img.height)),surface=document.createElement('canvas');surface.width=Math.max(1,Math.round(img.width*scale));surface.height=Math.max(1,Math.round(img.height*scale));
@@ -62,7 +63,7 @@ export class SoftwareRenderer{
     for(let j=1;j<projected.length-1;j++){
      const p=[projected[0],projected[j],projected[j+1]],area=Math.abs((p[1].x-p[0].x)*(p[2].y-p[0].y)-(p[1].y-p[0].y)*(p[2].x-p[0].x));
      if(area<.35)continue;
-     const pass=mesh.userData.renderLayer===0?(material.transparent?.5:0):1;
+     const pass=mesh.userData.softwareOverlay??(mesh.userData.renderLayer===0?(material.transparent?.5:0):1);
      faces.push({p,pass,depth:material.polygonOffset?depth-.006:depth,material,illumination:Math.min(1,illumination*this.toneMappingExposure)});
     }
    }

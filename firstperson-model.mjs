@@ -20,10 +20,10 @@ export const rooms = {
   {id:'notebook',label:'당직 수첩',at:[0,1.05,0],walk:[0,1.4]},
   {id:'hall',label:'복도로',at:[0,1.4,3.85],walk:[0,2.6],kind:'door'}
  ]},
- stairs:{width:7,depth:10,spawn:[0,3.4],yaw:0,obstacles:[],spots:[
-  {id:'rules',label:'계단의 규칙',at:[-3.35,1.7,-1],walk:[-1.9,-1]},
-  {id:'floor5',label:'5층으로 내려가기',at:[0,1.4,-4.8],walk:[0,-3.4],kind:'door'},
-  {id:'voice',label:'뒤의 목소리',at:[2.8,1.7,3],walk:[1.5,2.3]}
+ stairs:{width:6.4,depth:9,spawn:[-1.8,3.2],yaw:0,pitch:-.16,elevation:'switchback',obstacles:[[-.5,.5,-2.3,4.5]],spots:[
+  {id:'rules',label:'계단의 규칙',at:[-3.05,1.7,2.7],walk:[-1.8,2.2]},
+  {id:'floor5',label:'5층 방화문',at:[1.75,-2,4.3],walk:[1.75,2.9],kind:'door'},
+  {id:'voice',label:'뒤의 목소리',at:[-1.7,1.7,4.3],walk:[-1.7,3.15]}
  ]},
  floor5:{width:9,depth:12,spawn:[1,4.8],yaw:0,obstacles:[[-3.5,-.7,-3.5,1.6]],spots:[
   {id:'trunk',label:'차량 트렁크',at:[-2.1,1.1,1.7],walk:[-2.1,3.1]},
@@ -33,6 +33,23 @@ export const rooms = {
   {id:'knocks',label:'4층 수문',at:[0,1.6,-4.8],walk:[0,-3.3],kind:'door'}
  ]}
 };
+// A smooth walking surface follows both flights; the visible treads are separate geometry.
+export function floorHeight(config,x,z){
+ if(config.elevation!=='switchback')return 0;
+ const t=Math.max(0,Math.min(1,(1.5-z)/3));
+ return x<0?-1.7*t:-3.4+1.7*t;
+}
+export function canReachSpot(config,position,spot,range=2.35){
+ const distance=Math.hypot(spot.at[0]-position.x,spot.at[2]-position.z);
+ if(distance>=range||Math.abs(spot.at[1]-(floorHeight(config,position.x,position.z)+1.4))>1.3)return false;
+ const steps=Math.ceil(distance/.15);
+ for(let i=1;i<=steps;i++){
+  const t=i/steps;
+  // Check the solid separation between stair flights; end targets may sit on walls.
+  if(config.elevation&&config.obstacles.some(([x1,x2,z1,z2])=>{const x=position.x+(spot.at[0]-position.x)*t,z=position.z+(spot.at[2]-position.z)*t;return x>x1&&x<x2&&z>z1&&z<z2;}))return false;
+ }
+ return true;
+}
 export function canStand(config,x,z,radius=.24){
  if(!Number.isFinite(x)||!Number.isFinite(z)||Math.abs(x)>config.width/2-radius||Math.abs(z)>config.depth/2-radius)return false;
  return !config.obstacles.some(([x1,x2,z1,z2])=>x>x1-radius&&x<x2+radius&&z>z1-radius&&z<z2+radius);

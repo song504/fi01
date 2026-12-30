@@ -24,3 +24,10 @@ No external asset server is required during gameplay. Recorded sound effects are
 
 - `ward-details.js`: original deterministic Canvas textures for plaster, fine-grained 2K floor tiles, acoustic ceiling panels, wear, structural occlusion and a fictional hospital chart; original radiator, wall-panel and bedside-lamp geometry. No scanned textures or third-party images are used for this pass.
 - The bundled Three.js postprocessing classes (EffectComposer, RenderPass, UnrealBloomPass, OutputPass and FXAAPass) remain covered by the bundled Three.js MIT license. These effects run only in the accelerated high-quality renderer.
+
+## Stairwell and evidence handset
+
+- `stairwell.js`: original metre-scale switchback stair geometry, railings, landings, service risers and lighting. The smooth walking-height field is in `firstperson-model.mjs`; no purchased environment pack was used.
+- `assets/models/evidence-phone*.glb`: original fictional handset authored in free Higgsfield 3D Jutsu, project `0aae9c30-2b14-48ed-9d15-6a97221bdc20`, final revision 3. Visually checked with front, side and rear renders. Includes manufactured bevels, dual rear cameras, speaker grille, side buttons, USB opening, antenna breaks, hairline glass fractures and wear. 11,866 / 3,996 triangles, nine material batches. No reference photograph, branded model or paid AI generation was used.
+- `phone-inspection.js`: original interactive object viewer and dynamic Korean phone display. Handset source and export scripts are `tools/assets/phone-higgsfield.py`, `phone-detail-higgsfield.py` and `prepare_phone.py` in the original project.
+- `ward-details.js` additionally supplies an original procedural painted-steel door texture; latch and edge wear are authored for this game.

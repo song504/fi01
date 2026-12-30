@@ -1,8 +1,8 @@
-import * as T from './vendor/three.module.js?v=atmosphere5';
-import {WardWorld,loadWardResources,createWardMaterials} from './ward-world.js?v=atmosphere5';
-import { SoftwareRenderer } from './software-renderer.js?v=atmosphere5';
+import * as T from './vendor/three.module.js?v=stairphone6';
+import {WardWorld,loadWardResources,createWardMaterials} from './ward-world.js?v=stairphone6';
+import { SoftwareRenderer } from './software-renderer.js?v=stairphone6';
 import { zoneFor } from './navigation.mjs';
-import { rooms, moveCamera, walkRoute, safeView } from './firstperson-model.mjs?v=atmosphere5';
+import { rooms, moveCamera, walkRoute, safeView, floorHeight, canReachSpot } from './firstperson-model.mjs?v=stairphone6';
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const angleDelta=(to,from)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
@@ -52,7 +52,7 @@ export class FirstPerson {
    this.disposeScene();this.zone=next;this.config=rooms[next];this.scene=new T.Scene();this.scene.background=new T.Color(0x080e10);this.scene.fog=new T.FogExp2(0x0c1517,.032);if(this.environmentTarget){this.scene.environment=this.environmentTarget.texture;this.scene.environmentIntensity=.24;}
    this.scene.add(this.camera);this.buildRoom();
    const saved=state.view?.zone===next?safeView(state.view):null;
-   this.camera.position.set(saved?.x??this.config.spawn[0],1.58,saved?.z??this.config.spawn[1]);this.yaw=saved?.yaw??this.config.yaw;this.pitch=saved?.pitch??0;
+   this.camera.position.set(saved?.x??this.config.spawn[0],1.58,saved?.z??this.config.spawn[1]);this.camera.position.y+=floorHeight(this.config,this.camera.position.x,this.camera.position.z);this.yaw=saved?.yaw??this.config.yaw;this.pitch=saved?.pitch??this.config.pitch??0;
    if(!saved&&next==='hall'&&previous==='nurse'){this.camera.position.set(-1.2,-0+1.58,-1.6);this.yaw=-Math.PI/2;}
    this.targets=[];this.markers=[];$('fpTargets').replaceChildren();$('areaNav').replaceChildren();
    for(const spot of this.config.spots){
@@ -91,7 +91,7 @@ export class FirstPerson {
  nearby(){
   if(!this.config)return;this.nearest=null;let best=2.6;
   const forward=new T.Vector3(-Math.sin(this.yaw),0,-Math.cos(this.yaw));
-  for(const spot of this.config.spots){const v=new T.Vector3(spot.at[0]-this.camera.position.x,0,spot.at[2]-this.camera.position.z),d=v.length();if(d<best&&v.normalize().dot(forward)>.48){best=d;this.nearest=spot;}}
+  for(const spot of this.config.spots){const v=new T.Vector3(spot.at[0]-this.camera.position.x,0,spot.at[2]-this.camera.position.z),d=v.length();if(d<best&&canReachSpot(this.config,this.camera.position,spot)&&v.normalize().dot(forward)>.48){best=d;this.nearest=spot;}}
   const btn=$('interactBtn');btn.disabled=!this.nearest;btn.querySelector('span').textContent=this.nearest?.label||'가까이 다가가기';btn.querySelector('small').textContent=this.nearest?(this.nearest.kind==='hide'?'E · 은신':this.nearest.kind==='door'?'E · 문 확인':'E · 조사'):'WASD 이동 · 마우스 시점';
   $('crosshair').classList.toggle('ready',!!this.nearest);
  }
@@ -125,15 +125,15 @@ export class FirstPerson {
    this.yaw+=((this.keys.has('arrowleft')?1:0)-(this.keys.has('arrowright')?1:0))*dt*1.65;
    let right=this.axis.x+(this.keys.has('d')?1:0)-(this.keys.has('a')?1:0),forward=-this.axis.y+(this.keys.has('w')||this.keys.has('arrowup')?1:0)-(this.keys.has('s')||this.keys.has('arrowdown')?1:0);
    let dx=(Math.cos(this.yaw)*right-Math.sin(this.yaw)*forward),dz=(-Math.sin(this.yaw)*right-Math.cos(this.yaw)*forward),length=Math.hypot(dx,dz),speed=2.1;
-   if(this.path.length&&length<.05){const target=this.path[0],x=target.x-this.camera.position.x,z=target.z-this.camera.position.z,d=Math.hypot(x,z);if(d<.12){this.path.shift();if(!this.path.length){const spot=this.pending;this.pending=null;if(spot){this.yaw=Math.atan2(-(spot.at[0]-this.camera.position.x),-(spot.at[2]-this.camera.position.z));this.pitch=clamp(Math.atan2(spot.at[1]-1.58,Math.hypot(spot.at[0]-this.camera.position.x,spot.at[2]-this.camera.position.z)),-.65,.65);this.paint();this.persist();this.interact(spot.id);}return;}}else{dx=x/d;dz=z/d;length=1;const wanted=Math.atan2(-dx,-dz);this.yaw+=angleDelta(wanted,this.yaw)*Math.min(1,dt*5);this.pitch*=.94;}}
+   if(this.path.length&&length<.05){const target=this.path[0],x=target.x-this.camera.position.x,z=target.z-this.camera.position.z,d=Math.hypot(x,z);if(d<.12){this.path.shift();if(!this.path.length){const spot=this.pending;this.pending=null;if(spot){this.yaw=Math.atan2(-(spot.at[0]-this.camera.position.x),-(spot.at[2]-this.camera.position.z));this.pitch=clamp(Math.atan2(spot.at[1]-this.camera.position.y,Math.hypot(spot.at[0]-this.camera.position.x,spot.at[2]-this.camera.position.z)),-.65,.65);this.paint();this.persist();this.interact(spot.id);}return;}}else{dx=x/d;dz=z/d;length=1;const wanted=Math.atan2(-dx,-dz);this.yaw+=angleDelta(wanted,this.yaw)*Math.min(1,dt*5);this.pitch*=.94;}}
    if(length>.05){const before=this.camera.position,after=moveCamera(this.config,before,dx/Math.max(1,length)*speed*dt,dz/Math.max(1,length)*speed*dt);moving=Math.hypot(after.x-before.x,after.z-before.z)>.001;this.camera.position.x=after.x;this.camera.position.z=after.z;if(moving&&now-this.lastStep>470){this.footstep();this.lastStep=now;}this.persist();}
   }else this.clearInput();
-  const motion=!document.body.classList.contains('reduced-motion');this.camera.position.y=this.cover?.91:1.58+(moving&&motion?Math.sin(now*.012)*.018:0);
+  const motion=!document.body.classList.contains('reduced-motion');this.camera.position.y=floorHeight(this.config,this.camera.position.x,this.camera.position.z)+(this.cover?.91:1.58)+(moving&&motion?Math.sin(now*.012)*.018:0);
   this.camera.rotation.set(this.pitch,this.yaw,0,'YXZ');this.camera.updateMatrixWorld();
   const encounter=$('sceneFrame').classList.contains('encounter');this.world.animate(dt,now,this.camera,this.light,encounter,motion);
   const brightness=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--brightness'))||1.18;this.renderer.toneMappingExposure=brightness;
   this.nearby();
-  const r=this.canvas.getBoundingClientRect();for(const {spot,button}of this.markers){const v=new T.Vector3(...spot.at).project(this.camera),d=Math.hypot(spot.at[0]-this.camera.position.x,spot.at[2]-this.camera.position.z);button.hidden=v.z<0||v.z>1||Math.abs(v.x)>1.1||Math.abs(v.y)>1.1||this.ending;button.style.left=(v.x*.5+.5)*r.width+'px';button.style.top=(-v.y*.5+.5)*r.height+'px';button.classList.toggle('near',this.nearest===spot);button.classList.toggle('distant',d>5);button.classList.toggle('cover-target',encounter&&spot.id==='cart');}
+  const r=this.canvas.getBoundingClientRect();for(const {spot,button}of this.markers){const v=new T.Vector3(...spot.at).project(this.camera),d=Math.hypot(spot.at[0]-this.camera.position.x,spot.at[2]-this.camera.position.z);button.hidden=v.z<0||v.z>1||Math.abs(v.x)>1.1||Math.abs(v.y)>1.1||this.ending||!canReachSpot(this.config,this.camera.position,spot,30);button.style.left=(v.x*.5+.5)*r.width+'px';button.style.top=(-v.y*.5+.5)*r.height+'px';button.classList.toggle('near',this.nearest===spot);button.classList.toggle('distant',d>5);button.classList.toggle('cover-target',encounter&&spot.id==='cart');}
   if(!this.software||!this.lastRender||now-this.lastRender>33){this.renderFrame(dt);this.lastRender=now;}
  }
 }
